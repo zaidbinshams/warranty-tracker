@@ -59,6 +59,7 @@ export type Claim = {
   id?: number;
   productId: number;
   warrantyId: number;
+  title: string;
   status: ClaimStatus;
   submissionDate?: string;
   notes: string;

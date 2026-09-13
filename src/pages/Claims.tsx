@@ -72,6 +72,9 @@ function Claims() {
   const [warrantyId, setWarrantyId] =
     useState("");
 
+  const [title, setTitle] =
+    useState("");
+
   const [status, setStatus] =
     useState<ClaimStatus>("draft");
 
@@ -86,6 +89,7 @@ function Claims() {
   const resetForm = () => {
     setProductId("");
     setWarrantyId("");
+    setTitle("");
     setStatus("draft");
     setSubmissionDate("");
     setNotes("");
@@ -114,6 +118,8 @@ function Claims() {
     setWarrantyId(
       String(claim.warrantyId)
     );
+
+    setTitle(claim.title ?? "");
 
     setStatus(claim.status);
 
@@ -171,9 +177,13 @@ function Claims() {
     const selectedWarranty =
       Number(warrantyId);
 
+    const trimmedTitle =
+      title.trim();
+
     if (
       !selectedProduct ||
-      !selectedWarranty
+      !selectedWarranty ||
+      !trimmedTitle
     ) {
       return;
     }
@@ -190,6 +200,7 @@ function Claims() {
     const claimData = {
       productId: selectedProduct,
       warrantyId: selectedWarranty,
+      title: trimmedTitle,
       status,
       submissionDate:
         submissionDate || undefined,
@@ -419,10 +430,15 @@ function Claims() {
                   </p>
 
                   <h4>
+                    {claim.title?.trim() ||
+                      "Untitled claim"}
+                  </h4>
+
+                  <p className="product-model">
                     {getProductName(
                       claim.productId
                     )}
-                  </h4>
+                  </p>
 
                   <p className="product-model">
                     {warranty
@@ -531,6 +547,25 @@ function Claims() {
                 handleSaveClaim
               }
             >
+              <div className="form-group">
+                <label htmlFor="claim-title">
+                  Issue / claim title
+                </label>
+
+                <input
+                  id="claim-title"
+                  type="text"
+                  value={title}
+                  onChange={(event) =>
+                    setTitle(
+                      event.target.value
+                    )
+                  }
+                  placeholder="e.g. Laptop display stopped working"
+                  required
+                />
+              </div>
+
               <div className="form-group">
                 <label htmlFor="claim-product">
                   Product
@@ -735,6 +770,7 @@ function Claims() {
                   disabled={
                     !productId ||
                     !warrantyId ||
+                    !title.trim() ||
                     hasNoWarranty
                   }
                 >
