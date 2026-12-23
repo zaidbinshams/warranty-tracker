@@ -49,9 +49,6 @@ function Products() {
       seller: "",
     });
 
-  const productCount =
-    products?.length ?? 0;
-
   /* --------------------------------
      Product form
   -------------------------------- */
@@ -566,7 +563,7 @@ function Products() {
         </div>
       </div>
 
-      {productCount === 0 ? (
+      {products?.length === 0 ? (
         <div className="empty-state">
           <div className="empty-icon">
             +

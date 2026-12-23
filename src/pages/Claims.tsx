@@ -18,6 +18,8 @@ import {
 
 import { getWarrantyStatus } from "../utils/warranty";
 
+import { deleteClaims } from "../db/claims";
+
 import ClaimDocuments from "../components/ClaimDocuments";
 
 const STATUS_LABELS: Record<
@@ -272,23 +274,7 @@ function Claims() {
       }
 
       try {
-        await db.transaction(
-          "rw",
-          db.claims,
-          db.documents,
-          async () => {
-            await db.documents
-              .where("claimId")
-              .equals(claimId)
-              .modify((document) => {
-                delete document.claimId;
-              });
-
-            await db.claims.delete(
-              claimId
-            );
-          }
-        );
+        await deleteClaims([claimId]);
       } catch (error) {
         console.error(
           "Failed to delete claim:",
@@ -410,8 +396,8 @@ function Claims() {
         </div>
       </div>
 
-      {!claims ||
-      claims.length === 0 ? (
+      {!claims ? null : claims.length ===
+        0 ? (
         <div className="empty-state">
           <div className="empty-icon">
             +
@@ -483,7 +469,7 @@ function Claims() {
                     <p>
                       {warranty
                         ? `${warranty.provider} · ${warranty.type}`
-                        : "Warranty unavailable"}
+                        : "Warranty deleted"}
                     </p>
                   </div>
 
@@ -494,7 +480,7 @@ function Claims() {
                       <dd>
                         {warranty
                           ? warrantyStatus
-                          : "Unknown"}
+                          : "Not available"}
                       </dd>
                     </div>
 

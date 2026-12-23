@@ -6,6 +6,7 @@ import {
   db,
   type Document,
   type DocumentType,
+  type Product,
 } from "../db/database";
 
 import {
@@ -19,6 +20,25 @@ type FilterType =
   | "all"
   | DocumentType;
 
+/*
+ * Outside the component, so it isn't recreated
+ * on every render and useMemo can rely on it.
+ */
+function getProductName(
+  products: Product[] | undefined,
+  productId?: number
+) {
+  if (productId === undefined) {
+    return "Unassigned";
+  }
+
+  const product = products?.find(
+    (item) => item.id === productId
+  );
+
+  return product?.name ?? "Product not found";
+}
+
 function Documents() {
   const documents = useDocuments();
   const products = useProducts();
@@ -31,20 +51,6 @@ function Documents() {
 
   const [assigningDocumentId, setAssigningDocumentId] =
     useState<number | null>(null);
-
-  const getProductName = (
-    productId?: number
-  ) => {
-    if (productId === undefined) {
-      return "Unassigned";
-    }
-
-    const product = products?.find(
-      (item) => item.id === productId
-    );
-
-    return product?.name ?? "Product not found";
-  };
 
   const filteredDocuments = useMemo(() => {
     if (!documents) {
@@ -69,6 +75,7 @@ function Documents() {
 
       const productName =
         getProductName(
+          products,
           document.productId
         ).toLowerCase();
 
@@ -290,6 +297,7 @@ function Documents() {
 
               const productName =
                 getProductName(
+                  products,
                   document.productId
                 );
 

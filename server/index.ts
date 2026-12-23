@@ -7,7 +7,9 @@ import swaggerUi from "swagger-ui-express";
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 
+import { detectFileType } from "./fileType";
 import { openApiDocument } from "./openapi";
+import { createRateLimiter } from "./rateLimit";
 
 dotenv.config();
 
@@ -15,6 +17,30 @@ const app = express();
 
 const port = Number(
   process.env.PORT ?? 3001
+);
+
+const allowedOrigins = (
+  process.env.ALLOWED_ORIGINS ||
+  "http://localhost:5173"
+)
+  .split(",")
+  .map((origin) =>
+    origin.trim().replace(/\/+$/, "")
+  );
+
+/*
+ * Behind a host's proxy, req.ip is the proxy's
+ * address unless Express knows how many proxies
+ * to look past.
+ */
+app.set(
+  "trust proxy",
+  Number(process.env.TRUST_PROXY) || 0
+);
+
+const limitReceipts = createRateLimiter(
+  Number(process.env.RATE_LIMIT_MAX) || 10,
+  15 * 60 * 1000
 );
 
 const geminiApiKey =
@@ -40,7 +66,7 @@ const upload = multer({
 
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: allowedOrigins,
   })
 );
 
@@ -69,13 +95,35 @@ app.get(
    Response schemas
 -------------------------------- */
 
+/*
+ * The AI can return a date that doesn't exist.
+ * Those become empty, which the website shows
+ * as "Not found".
+ */
+const dateSchema = z
+  .string()
+  .transform((value) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return "";
+    }
+
+    const date = new Date(
+      `${value}T00:00:00Z`
+    );
+
+    return !Number.isNaN(date.getTime()) &&
+      date.toISOString().startsWith(value)
+      ? value
+      : "";
+  });
+
 const extractedProductSchema =
   z.object({
     name: z.string(),
     brand: z.string(),
     model: z.string(),
     purchaseDate:
-      z.string(),
+      dateSchema,
     purchasePrice:
       z.number(),
     currency:
@@ -110,7 +158,7 @@ const extractedWarrantySchema =
       z.number().int(),
 
     startDate:
-      z.string(),
+      dateSchema,
   });
 
 const receiptSchema = z.object({
@@ -271,6 +319,7 @@ const receiptResponseSchema = {
 
 app.post(
   "/api/analyze-receipt",
+  limitReceipts,
   upload.single("receipt"),
 
   async (req, res) => {
@@ -282,21 +331,14 @@ app.post(
         });
       }
 
-      const allowedTypes = [
-        "application/pdf",
-        "image/png",
-        "image/jpeg",
-        "image/webp",
-      ];
+      const fileType = detectFileType(
+        req.file.buffer
+      );
 
-      if (
-        !allowedTypes.includes(
-          req.file.mimetype
-        )
-      ) {
+      if (!fileType) {
         return res.status(400).json({
           error:
-            "Unsupported receipt type.",
+            "This file isn't a valid PDF, PNG, JPEG or WEBP.",
         });
       }
 
@@ -446,8 +488,7 @@ Return only the requested JSON structure.
 
                 {
                   inlineData: {
-                    mimeType:
-                      req.file.mimetype,
+                    mimeType: fileType,
 
                     data: base64Data,
                   },
@@ -518,6 +559,51 @@ Return only the requested JSON structure.
           "Receipt analysis failed.",
       });
     }
+  }
+);
+
+/* --------------------------------
+   Upload errors
+-------------------------------- */
+
+/*
+ * Without this, Express answers with an HTML
+ * page that reveals folder names. Express
+ * recognises an error handler by its four
+ * parameters.
+ */
+app.use(
+  (
+    error: unknown,
+    _req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) => {
+    if (res.headersSent) {
+      next(error);
+      return;
+    }
+
+    if (error instanceof multer.MulterError) {
+      const isTooLarge =
+        error.code === "LIMIT_FILE_SIZE";
+
+      res
+        .status(isTooLarge ? 413 : 400)
+        .json({
+          error: isTooLarge
+            ? "File size must be 10 MB or smaller."
+            : "The upload was not valid.",
+        });
+
+      return;
+    }
+
+    console.error("Request failed:", error);
+
+    res.status(500).json({
+      error: "Something went wrong.",
+    });
   }
 );
 

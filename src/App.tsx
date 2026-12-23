@@ -9,6 +9,7 @@ import Products from "./pages/Products";
 import ProductDetails from "./pages/ProductDetails";
 import Documents from "./pages/Documents";
 import Claims from "./pages/Claims";
+import NotFound from "./pages/NotFound";
 
 function App() {
   return (
@@ -121,6 +122,11 @@ function App() {
           <Route
             path="/claims"
             element={<Claims />}
+          />
+
+          <Route
+            path="*"
+            element={<NotFound />}
           />
         </Routes>
       </main>

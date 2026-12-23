@@ -72,3 +72,20 @@ export function getWarrantyStatus(
 
   return "active";
 }
+
+export function formatDaysRemaining(
+  daysRemaining: number
+): string {
+  if (daysRemaining < 0) {
+    return "Expired";
+  }
+
+  /* A warranty still covers its last day. */
+  if (daysRemaining === 0) {
+    return "Ends today";
+  }
+
+  return daysRemaining === 1
+    ? "1 day"
+    : `${daysRemaining} days`;
+}

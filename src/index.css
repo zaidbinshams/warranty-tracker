@@ -1351,3 +1351,7 @@ a.product-information:focus-visible {
     width: auto;
   }
 }
+
+.import-error {
+  margin-top: 18px;
+}

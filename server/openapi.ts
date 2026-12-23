@@ -14,7 +14,7 @@ export const openApiDocument = {
   servers: [
     {
       url:
-        "http://localhost:3001",
+        "/",
     },
   ],
 
@@ -104,6 +104,16 @@ export const openApiDocument = {
           "400": {
             description:
               "Invalid request.",
+          },
+
+          "413": {
+            description:
+              "The file is larger than 10 MB.",
+          },
+
+          "429": {
+            description:
+              "Too many requests from this visitor.",
           },
 
           "500": {

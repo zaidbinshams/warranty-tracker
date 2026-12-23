@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
 
 import {
@@ -9,6 +9,9 @@ import {
   validateFile,
   formatFileSize,
 } from "../utils/files";
+
+import { sendReceipt } from "../utils/api";
+import { formatPrice } from "../utils/price";
 
 type ExtractedProduct = {
   name: string;
@@ -40,7 +43,7 @@ type Props = {
     file: File,
     product: ExtractedProduct,
     warranty: ExtractedWarranty
-  ) => void;
+  ) => Promise<void>;
 };
 
 function ReceiptAnalysisModal({
@@ -56,7 +59,13 @@ function ReceiptAnalysisModal({
   const [isAnalyzing, setIsAnalyzing] =
     useState(false);
 
+  const [isSlow, setIsSlow] =
+    useState(false);
+
   const [isSavingLocally, setIsSavingLocally] =
+    useState(false);
+
+  const [isImporting, setIsImporting] =
     useState(false);
 
   const [isComplete, setIsComplete] =
@@ -76,6 +85,27 @@ function ReceiptAnalysisModal({
 
   const [manualWarrantyError, setManualWarrantyError] =
     useState("");
+
+  /*
+   * Free hosting puts the server to sleep when
+   * nobody uses it. After five seconds, explain
+   * the wait instead of looking stuck.
+   */
+  useEffect(() => {
+    if (!isAnalyzing) {
+      return;
+    }
+
+    const timer = setTimeout(
+      () => setIsSlow(true),
+      5000
+    );
+
+    return () => {
+      clearTimeout(timer);
+      setIsSlow(false);
+    };
+  }, [isAnalyzing]);
 
   const handleFileChange = (
     event: ChangeEvent<HTMLInputElement>
@@ -140,44 +170,7 @@ function ReceiptAnalysisModal({
     setIsAnalyzing(true);
 
     try {
-      const formData =
-        new FormData();
-
-      formData.append(
-        "receipt",
-        file
-      );
-
-      const response =
-        await fetch(
-          "http://localhost:3001/api/analyze-receipt",
-          {
-            method: "POST",
-            body: formData,
-          }
-        );
-
-      let data: unknown;
-
-      try {
-        data = await response.json();
-      } catch {
-        throw new Error(
-          "The server returned an invalid response."
-        );
-      }
-
-      if (!response.ok) {
-        const serverError =
-          typeof data === "object" &&
-          data !== null &&
-          "error" in data &&
-          typeof data.error === "string"
-            ? data.error
-            : "Receipt analysis failed.";
-
-        throw new Error(serverError);
-      }
+      const data = await sendReceipt(file);
 
       const result = data as {
         product?: ExtractedProduct;
@@ -302,7 +295,7 @@ function ReceiptAnalysisModal({
     }));
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (
       !file ||
       !product ||
@@ -324,11 +317,27 @@ function ReceiptAnalysisModal({
       return;
     }
 
-    onComplete(
-      file,
-      product,
-      warranty
-    );
+    setError("");
+    setIsImporting(true);
+
+    try {
+      await onComplete(
+        file,
+        product,
+        warranty
+      );
+    } catch (error) {
+      console.error(
+        "Failed to save import:",
+        error
+      );
+
+      setError(
+        "The product could not be saved. Please try again."
+      );
+    } finally {
+      setIsImporting(false);
+    }
   };
 
   const handleAnalyzeAgain = () => {
@@ -403,7 +412,18 @@ function ReceiptAnalysisModal({
               </div>
             )}
 
-            {file && !error && (
+            {isSlow && (
+              <p
+                className="modal-description"
+                role="status"
+              >
+                The receipt reader may be
+                waking up. The first request
+                can take about a minute.
+              </p>
+            )}
+
+            {file && (
               <div className="selected-file">
                 <span>
                   Selected receipt
@@ -444,7 +464,6 @@ function ReceiptAnalysisModal({
                 }
                 disabled={
                   !file ||
-                  Boolean(error) ||
                   isSavingLocally ||
                   isAnalyzing
                 }
@@ -459,7 +478,6 @@ function ReceiptAnalysisModal({
                 className="primary-button"
                 disabled={
                   !file ||
-                  Boolean(error) ||
                   isSavingLocally ||
                   isAnalyzing
                 }
@@ -669,9 +687,10 @@ function ReceiptAnalysisModal({
                   ) : (
                     <strong>
                       {product?.purchasePrice
-                        ? `₹${product.purchasePrice.toLocaleString(
-                            "en-IN"
-                          )}`
+                        ? formatPrice(
+                            product.purchasePrice,
+                            product.currency
+                          )
                         : "Not found"}
                     </strong>
                   )}
@@ -904,6 +923,12 @@ function ReceiptAnalysisModal({
               </p>
             </div>
 
+            {error && (
+              <div className="file-error import-error">
+                {error}
+              </div>
+            )}
+
             <div className="modal-actions">
               <button
                 type="button"
@@ -911,6 +936,7 @@ function ReceiptAnalysisModal({
                 onClick={
                   handleAnalyzeAgain
                 }
+                disabled={isImporting}
               >
                 Analyze Again
               </button>
@@ -919,8 +945,11 @@ function ReceiptAnalysisModal({
                 type="button"
                 className="primary-button"
                 onClick={handleSave}
+                disabled={isImporting}
               >
-                Add to Warranty Tracker
+                {isImporting
+                  ? "Saving..."
+                  : "Add to Warranty Tracker"}
               </button>
             </div>
           </>

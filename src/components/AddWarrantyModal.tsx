@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type {
   ChangeEvent,
   FormEvent,
@@ -9,6 +9,44 @@ import {
   type Warranty,
 } from "../db/database";
 import { addMonths } from "../utils/date";
+
+const DURATIONS = [
+  { months: 1, label: "1 month" },
+  { months: 3, label: "3 months" },
+  { months: 6, label: "6 months" },
+  { months: 12, label: "1 year" },
+  { months: 18, label: "18 months" },
+  { months: 24, label: "2 years" },
+  { months: 36, label: "3 years" },
+  { months: 48, label: "4 years" },
+  { months: 60, label: "5 years" },
+];
+
+/*
+ * Imported receipts can have other lengths,
+ * such as 7 months. That length is added so
+ * the warranty can still be edited.
+ */
+function getDurationOptions(
+  current?: number
+) {
+  if (
+    !current ||
+    DURATIONS.some(
+      ({ months }) => months === current
+    )
+  ) {
+    return DURATIONS;
+  }
+
+  return [
+    ...DURATIONS,
+    {
+      months: current,
+      label: `${current} months`,
+    },
+  ].sort((a, b) => a.months - b.months);
+}
 
 type Props = {
   productId: number;
@@ -23,40 +61,25 @@ function AddWarrantyModal({
 }: Props) {
   const isEditing = Boolean(warranty);
 
+  const durationOptions = getDurationOptions(
+    warranty?.durationMonths
+  );
+
+  /*
+   * The dialog is created each time it opens,
+   * so the starting values are read just once
+   * and no effect is needed.
+   */
   const [formData, setFormData] = useState({
-    provider: "",
-    type: "manufacturer",
-    startDate: "",
-    durationMonths: "",
-    coverage: "",
-    exclusions: "",
+    provider: warranty?.provider ?? "",
+    type: warranty?.type ?? "manufacturer",
+    startDate: warranty?.startDate ?? "",
+    durationMonths: warranty
+      ? String(warranty.durationMonths)
+      : "",
+    coverage: warranty?.coverage ?? "",
+    exclusions: warranty?.exclusions ?? "",
   });
-
-  useEffect(() => {
-    if (warranty) {
-      setFormData({
-        provider: warranty.provider,
-        type: warranty.type,
-        startDate: warranty.startDate,
-        durationMonths: String(
-          warranty.durationMonths
-        ),
-        coverage: warranty.coverage,
-        exclusions: warranty.exclusions,
-      });
-
-      return;
-    }
-
-    setFormData({
-      provider: "",
-      type: "manufacturer",
-      startDate: "",
-      durationMonths: "",
-      coverage: "",
-      exclusions: "",
-    });
-  }, [warranty]);
 
   const handleChange = (
     event: ChangeEvent<
@@ -245,41 +268,16 @@ function AddWarrantyModal({
                   Select duration
                 </option>
 
-                <option value="1">
-                  1 month
-                </option>
-
-                <option value="3">
-                  3 months
-                </option>
-
-                <option value="6">
-                  6 months
-                </option>
-
-                <option value="12">
-                  1 year
-                </option>
-
-                <option value="18">
-                  18 months
-                </option>
-
-                <option value="24">
-                  2 years
-                </option>
-
-                <option value="36">
-                  3 years
-                </option>
-
-                <option value="48">
-                  4 years
-                </option>
-
-                <option value="60">
-                  5 years
-                </option>
+                {durationOptions.map(
+                  ({ months, label }) => (
+                    <option
+                      key={months}
+                      value={months}
+                    >
+                      {label}
+                    </option>
+                  )
+                )}
               </select>
             </div>
           </div>

@@ -14,11 +14,16 @@ import {
 } from "../db/hooks";
 
 import {
+  formatDaysRemaining,
   getDaysRemaining,
   getWarrantyStatus,
 } from "../utils/warranty";
 
+import { deleteClaims } from "../db/claims";
+
+import { formatDate } from "../utils/date";
 import { openFile } from "../utils/files";
+import { formatPrice } from "../utils/price";
 
 import AddWarrantyModal from "../components/AddWarrantyModal";
 import AddDocumentModal from "../components/AddDocumentModal";
@@ -37,13 +42,16 @@ function ProductDetails() {
   const [isDocumentModalOpen, setIsDocumentModalOpen] =
     useState(false);
 
-  const product = useLiveQuery<Product | undefined>(
-    () => {
+  const product = useLiveQuery<Product | null>(
+    async () => {
       if (!Number.isInteger(id)) {
-        return undefined;
+        return null;
       }
 
-      return db.products.get(id);
+      /* undefined means "still loading", so a missing product is null. */
+      return (
+        (await db.products.get(id)) ?? null
+      );
     },
     [id]
   );
@@ -82,17 +90,49 @@ function ProductDetails() {
   const handleDeleteWarranty = async (
     warrantyId: number
   ) => {
+    const claimIds = await db.claims
+      .where("warrantyId")
+      .equals(warrantyId)
+      .primaryKeys();
+
+    const count = claimIds.length;
+
     const confirmed = window.confirm(
-      "Are you sure you want to delete this warranty?"
+      count === 0
+        ? "Are you sure you want to delete this warranty?"
+        : `Delete this warranty and its ${count} ${
+            count === 1 ? "claim" : "claims"
+          }? Claim documents will be kept on the product. This cannot be undone.`
     );
 
     if (!confirmed) {
       return;
     }
 
-    await db.warranties.delete(
-      warrantyId
-    );
+    try {
+      await db.transaction(
+        "rw",
+        db.warranties,
+        db.claims,
+        db.documents,
+        async () => {
+          await deleteClaims(claimIds);
+
+          await db.warranties.delete(
+            warrantyId
+          );
+        }
+      );
+    } catch (error) {
+      console.error(
+        "Failed to delete warranty:",
+        error
+      );
+
+      window.alert(
+        "The warranty could not be deleted. Please try again."
+      );
+    }
   };
 
   const handleDeleteDocument = async (
@@ -111,42 +151,6 @@ function ProductDetails() {
     );
   };
 
-  const formatDate = (
-    dateString: string
-  ) => {
-    if (!dateString) {
-      return "Not provided";
-    }
-
-    const date = new Date(
-      `${dateString}T00:00:00`
-    );
-
-    return new Intl.DateTimeFormat(
-      "en-IN",
-      {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }
-    ).format(date);
-  };
-
-  const formatPrice = (
-    price: number,
-    currency: string
-  ) => {
-    if (currency === "INR") {
-      return `₹${price.toLocaleString(
-        "en-IN"
-      )}`;
-    }
-
-    return `${currency} ${price.toLocaleString(
-      "en-IN"
-    )}`;
-  };
-
   if (!Number.isInteger(id)) {
     return (
       <section className="page-section">
@@ -160,6 +164,14 @@ function ProductDetails() {
   }
 
   if (product === undefined) {
+    return (
+      <section className="page-section">
+        <p>Loading product...</p>
+      </section>
+    );
+  }
+
+  if (product === null) {
     return (
       <section className="page-section">
         <Link
@@ -227,9 +239,11 @@ function ProductDetails() {
           </p>
 
           <strong>
-            {formatDate(
-              product.purchaseDate
-            )}
+            {product.purchaseDate
+                            ? formatDate(
+                                product.purchaseDate
+                              )
+                            : "Not provided"}
           </strong>
         </div>
 
@@ -365,9 +379,11 @@ function ProductDetails() {
                         </span>
 
                         <strong>
-                          {formatDate(
-                            warranty.startDate
-                          )}
+                          {warranty.startDate
+                            ? formatDate(
+                                warranty.startDate
+                              )
+                            : "Not provided"}
                         </strong>
                       </div>
 
@@ -377,9 +393,11 @@ function ProductDetails() {
                         </span>
 
                         <strong>
-                          {formatDate(
-                            warranty.endDate
-                          )}
+                          {warranty.endDate
+                            ? formatDate(
+                                warranty.endDate
+                              )
+                            : "Not provided"}
                         </strong>
                       </div>
 
@@ -389,10 +407,9 @@ function ProductDetails() {
                         </span>
 
                         <strong>
-                          {daysRemaining >
-                          0
-                            ? `${daysRemaining} days`
-                            : "Expired"}
+                          {formatDaysRemaining(
+                            daysRemaining
+                          )}
                         </strong>
                       </div>
                     </div>
