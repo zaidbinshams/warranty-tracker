@@ -41,6 +41,7 @@ export type DocumentType =
 export type Document = {
   id?: number;
   productId?: number;
+  claimId?: number;
   name: string;
   type: DocumentType;
   mimeType: string;
@@ -115,6 +116,18 @@ class WarrantyDatabase extends Dexie {
         "++id, productId, type, createdAt",
       claims:
         "++id, productId, warrantyId, status, submissionDate, createdAt",
+    });
+
+    /*
+     * Documents can now belong to a claim.
+     * Only the changed table is listed: Dexie
+     * keeps the other tables as they were.
+     * Existing documents simply have no
+     * claimId, so no data has to be rewritten.
+     */
+    this.version(6).stores({
+      documents:
+        "++id, productId, claimId, type, createdAt",
     });
   }
 }

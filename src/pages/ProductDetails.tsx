@@ -18,6 +18,8 @@ import {
   getWarrantyStatus,
 } from "../utils/warranty";
 
+import { openFile } from "../utils/files";
+
 import AddWarrantyModal from "../components/AddWarrantyModal";
 import AddDocumentModal from "../components/AddDocumentModal";
 
@@ -107,20 +109,6 @@ function ProductDetails() {
     await db.documents.delete(
       documentId
     );
-  };
-
-  const openDocument = (document: {
-    file: Blob;
-  }) => {
-    const url = URL.createObjectURL(
-      document.file
-    );
-
-    window.open(url, "_blank");
-
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
-    }, 10000);
   };
 
   const formatDate = (
@@ -545,8 +533,8 @@ function ProductDetails() {
                     <button
                       className="secondary-button"
                       onClick={() =>
-                        openDocument(
-                          document
+                        openFile(
+                          document.file
                         )
                       }
                     >

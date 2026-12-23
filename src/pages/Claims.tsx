@@ -18,6 +18,8 @@ import {
 
 import { getWarrantyStatus } from "../utils/warranty";
 
+import ClaimDocuments from "../components/ClaimDocuments";
+
 const STATUS_LABELS: Record<
   ClaimStatus,
   string
@@ -209,9 +211,30 @@ function Claims() {
     };
 
     if (editingClaim?.id) {
-      await db.claims.update(
-        editingClaim.id,
-        claimData
+      const claimId = editingClaim.id;
+
+      /*
+       * The claim's documents follow it if the
+       * product was changed. A transaction means
+       * both updates succeed or neither does.
+       */
+      await db.transaction(
+        "rw",
+        db.claims,
+        db.documents,
+        async () => {
+          await db.claims.update(
+            claimId,
+            claimData
+          );
+
+          await db.documents
+            .where("claimId")
+            .equals(claimId)
+            .modify({
+              productId: selectedProduct,
+            });
+        }
       );
     } else {
       await db.claims.add({
@@ -225,7 +248,9 @@ function Claims() {
 
   const handleDeleteClaim =
     async (claim: Claim) => {
-      if (!claim.id) {
+      const claimId = claim.id;
+
+      if (!claimId) {
         return;
       }
 
@@ -239,7 +264,7 @@ function Claims() {
 
       const confirmed =
         window.confirm(
-          `Delete the claim for "${productName}"? This cannot be undone.`
+          `Delete the claim for "${productName}"? Its documents will be kept on the product. This cannot be undone.`
         );
 
       if (!confirmed) {
@@ -247,8 +272,22 @@ function Claims() {
       }
 
       try {
-        await db.claims.delete(
-          claim.id
+        await db.transaction(
+          "rw",
+          db.claims,
+          db.documents,
+          async () => {
+            await db.documents
+              .where("claimId")
+              .equals(claimId)
+              .modify((document) => {
+                delete document.claimId;
+              });
+
+            await db.claims.delete(
+              claimId
+            );
+          }
         );
       } catch (error) {
         console.error(
@@ -417,89 +456,100 @@ function Claims() {
 
             return (
               <article
-                className="product-card"
+                className="claim-card"
                 key={claim.id}
               >
-                <div className="claim-information">
-                  <p className="product-brand">
-                    {
-                      STATUS_LABELS[
-                        claim.status
-                      ]
-                    }
-                  </p>
+                <div className="claim-card-main">
+                  <div className="claim-information">
+                    <p className="claim-label">
+                      {
+                        STATUS_LABELS[
+                          claim.status
+                        ]
+                      }
+                    </p>
 
-                  <h4>
-                    {claim.title?.trim() ||
-                      "Untitled claim"}
-                  </h4>
+                    <h4>
+                      {claim.title?.trim() ||
+                        "Untitled claim"}
+                    </h4>
 
-                  <p className="product-model">
-                    {getProductName(
-                      claim.productId
-                    )}
-                  </p>
+                    <p>
+                      {getProductName(
+                        claim.productId
+                      )}
+                    </p>
 
-                  <p className="product-model">
-                    {warranty
-                      ? `${warranty.provider} · ${warranty.type}`
-                      : "Warranty unavailable"}
-                  </p>
-                </div>
+                    <p>
+                      {warranty
+                        ? `${warranty.provider} · ${warranty.type}`
+                        : "Warranty unavailable"}
+                    </p>
+                  </div>
 
-                <div className="product-date">
-                  <span>
-                    Warranty
-                  </span>
+                  <dl className="claim-facts">
+                    <div>
+                      <dt>Warranty</dt>
 
-                  <strong>
-                    {warranty
-                      ? warrantyStatus
-                      : "Unknown"}
-                  </strong>
+                      <dd>
+                        {warranty
+                          ? warrantyStatus
+                          : "Unknown"}
+                      </dd>
+                    </div>
 
-                  <span>
-                    Claim submitted
-                  </span>
+                    <div>
+                      <dt>
+                        Claim submitted
+                      </dt>
 
-                  <strong>
-                    {formatDate(
-                      claim.submissionDate
-                    )}
-                  </strong>
+                      <dd>
+                        {formatDate(
+                          claim.submissionDate
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="product-actions">
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() =>
+                        openEditClaimModal(
+                          claim
+                        )
+                      }
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      className="delete-button"
+                      onClick={() =>
+                        handleDeleteClaim(
+                          claim
+                        )
+                      }
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
 
                 {claim.notes && (
-                  <div className="product-model">
+                  <p className="claim-notes">
                     {claim.notes}
-                  </div>
+                  </p>
                 )}
 
-                <div className="product-actions">
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    onClick={() =>
-                      openEditClaimModal(
-                        claim
-                      )
-                    }
-                  >
-                    Edit
-                  </button>
-
-                  <button
-                    type="button"
-                    className="delete-button"
-                    onClick={() =>
-                      handleDeleteClaim(
-                        claim
-                      )
-                    }
-                  >
-                    Delete
-                  </button>
-                </div>
+                <ClaimDocuments
+                  claimId={claim.id!}
+                  productId={
+                    claim.productId
+                  }
+                />
               </article>
             );
           })}

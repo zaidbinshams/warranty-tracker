@@ -100,3 +100,17 @@ export function useWarrantyClaims(
     [warrantyId]
   );
 }
+
+export function useClaimDocuments(
+  claimId: number
+) {
+  return useLiveQuery(
+    () =>
+      db.documents
+        .where("claimId")
+        .equals(claimId)
+        .reverse()
+        .sortBy("createdAt"),
+    [claimId]
+  );
+}

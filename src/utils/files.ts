@@ -28,3 +28,18 @@ export function formatFileSize(
 
   return `${(sizeInBytes / (1024 * 1024)).toFixed(2)} MB`;
 }
+
+/*
+ * Opens a saved file in a new tab. The browser
+ * needs a temporary address for it, which is
+ * released once the tab has had time to load.
+ */
+export function openFile(file: Blob) {
+  const url = URL.createObjectURL(file);
+
+  window.open(url, "_blank");
+
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 10000);
+}

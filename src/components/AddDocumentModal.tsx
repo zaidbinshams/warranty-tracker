@@ -16,18 +16,22 @@ import {
 
 type Props = {
   productId: number;
+  claimId?: number;
   onClose: () => void;
 };
 
 function AddDocumentModal({
   productId,
+  claimId,
   onClose,
 }: Props) {
   const [file, setFile] =
     useState<File | null>(null);
 
   const [type, setType] =
-    useState<DocumentType>("receipt");
+    useState<DocumentType>(
+      claimId ? "other" : "receipt"
+    );
 
   const [error, setError] =
     useState<string>("");
@@ -86,6 +90,7 @@ function AddDocumentModal({
     try {
       await db.documents.add({
         productId,
+        ...(claimId ? { claimId } : {}),
         name: file.name,
         type,
         mimeType: file.type,
@@ -119,10 +124,16 @@ function AddDocumentModal({
         <div className="modal-header">
           <div>
             <p className="eyebrow">
-              Documents
+              {claimId
+                ? "Claim"
+                : "Documents"}
             </p>
 
-            <h3>Add document</h3>
+            <h3>
+              {claimId
+                ? "Add claim document"
+                : "Add document"}
+            </h3>
           </div>
 
           <button

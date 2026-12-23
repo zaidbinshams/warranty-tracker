@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import {
   db,
+  type Document,
   type DocumentType,
 } from "../db/database";
 
@@ -11,6 +12,8 @@ import {
   useDocuments,
   useProducts,
 } from "../db/hooks";
+
+import { openFile } from "../utils/files";
 
 type FilterType =
   | "all"
@@ -85,22 +88,6 @@ function Documents() {
     filterType,
   ]);
 
-  const openDocument = (
-    document: {
-      file: Blob;
-    }
-  ) => {
-    const url = URL.createObjectURL(
-      document.file
-    );
-
-    window.open(url, "_blank");
-
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
-    }, 10000);
-  };
-
   const handleDeleteDocument =
     async (
       documentId: number
@@ -119,15 +106,42 @@ function Documents() {
       );
     };
 
+  /*
+   * A claim belongs to one product. A document
+   * that leaves that product must leave the
+   * claim too, so the user is asked first.
+   */
+  const confirmLeavingClaim = (
+    document: Document
+  ) =>
+    document.claimId === undefined ||
+    window.confirm(
+      `"${document.name}" is attached to a claim. Continuing will remove it from that claim. The file itself is kept.`
+    );
+
   const handleAssignDocument =
     async (
-      documentId: number,
+      document: Document,
       productId: number
     ) => {
+      const isSameProduct =
+        document.productId === productId;
+
+      if (
+        !isSameProduct &&
+        !confirmLeavingClaim(document)
+      ) {
+        setAssigningDocumentId(null);
+        return;
+      }
+
       await db.documents.update(
-        documentId,
+        document.id!,
         {
           productId,
+          claimId: isSameProduct
+            ? document.claimId
+            : undefined,
         }
       );
 
@@ -138,12 +152,17 @@ function Documents() {
 
   const handleUnassignDocument =
     async (
-      documentId: number
+      document: Document
     ) => {
+      if (!confirmLeavingClaim(document)) {
+        return;
+      }
+
       await db.documents.update(
-        documentId,
+        document.id!,
         {
           productId: undefined,
+          claimId: undefined,
         }
       );
 
@@ -319,8 +338,8 @@ function Documents() {
                       type="button"
                       className="secondary-button"
                       onClick={() =>
-                        openDocument(
-                          document
+                        openFile(
+                          document.file
                         )
                       }
                     >
@@ -351,7 +370,7 @@ function Documents() {
                         className="secondary-button"
                         onClick={() =>
                           handleUnassignDocument(
-                            document.id!
+                            document
                           )
                         }
                       >
@@ -404,7 +423,7 @@ function Documents() {
                           }
 
                           handleAssignDocument(
-                            document.id!,
+                            document,
                             value
                           );
                         }}

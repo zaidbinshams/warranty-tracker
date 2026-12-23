@@ -1217,3 +1217,137 @@ a.product-information:focus-visible {
     min-width: 0;
   }
 }
+
+/* Claims */
+
+.claim-card {
+  padding: 20px;
+  border: 1px solid #7E824D;
+  border-radius: 12px;
+  background: #ECECCD;
+  color: #17241A;
+}
+
+.claim-card-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.claim-card h4 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.claim-information p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.claim-information .claim-label {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.claim-facts {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+}
+
+.claim-facts dt {
+  font-size: 11px;
+}
+
+.claim-facts dd {
+  margin: 5px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.claim-notes {
+  margin: 16px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.claim-documents {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #7E824D;
+}
+
+.claim-documents-heading,
+.claim-document-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.claim-documents h5 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.claim-documents-empty {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.claim-document-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claim-document-list li {
+  padding: 10px 0;
+}
+
+.claim-document-name {
+  min-width: 0;
+}
+
+.claim-document-name strong {
+  display: block;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.claim-document-name span {
+  font-size: 11px;
+}
+
+.claim-document-list .document-actions {
+  flex-shrink: 0;
+}
+
+@media (max-width: 1000px) {
+  .claim-card-main {
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 700px) {
+  .claim-document-list li {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .claim-document-list .document-actions {
+    width: auto;
+  }
+}
