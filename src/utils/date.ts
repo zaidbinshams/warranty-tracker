@@ -80,3 +80,30 @@ export function addMonths(
     ),
   ].join("-");
 }
+
+/*
+ * Turns "2026-01-10" into "10 Jan 2026".
+ * Text that is not a real date is returned
+ * unchanged, because formatting an invalid
+ * Date throws an error.
+ */
+export function formatDate(
+  dateString: string
+): string {
+  const date = new Date(
+    `${dateString}T00:00:00`
+  );
+
+  if (Number.isNaN(date.getTime())) {
+    return dateString;
+  }
+
+  return date.toLocaleDateString(
+    "en-IN",
+    {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }
+  );
+}
