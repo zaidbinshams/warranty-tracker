@@ -19,7 +19,8 @@ type Visitor = {
  */
 export function createRateLimiter(
   maxRequests: number,
-  windowMs: number
+  windowMs: number,
+  clientIpHeader?: string
 ) {
   const visitors = new Map<string, Visitor>();
 
@@ -40,7 +41,17 @@ export function createRateLimiter(
     next: NextFunction
   ) => {
     const now = Date.now();
-    const ip = req.ip ?? "unknown";
+
+    /*
+     * On a host, req.ip is the host's own proxy,
+     * so the real address comes from a header
+     * that the host sets.
+     */
+    const ip =
+      (clientIpHeader &&
+        req.get(clientIpHeader)) ||
+      req.ip ||
+      "unknown";
 
     let visitor = visitors.get(ip);
 

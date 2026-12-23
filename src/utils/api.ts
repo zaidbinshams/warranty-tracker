@@ -14,7 +14,7 @@ const API_URL = (
 const TIMEOUT_MS = 2 * 60 * 1000;
 
 const UNREACHABLE_MESSAGE =
-  "We couldn't reach the receipt reader. Check your connection and try again, or choose \"Save Without AI\" to keep the receipt on this device.";
+  "We couldn't reach the receipt reader. It may still be waking up, so check your connection and try again in a minute, or choose \"Save Without AI\" to keep the receipt on this device.";
 
 export async function sendReceipt(
   file: File

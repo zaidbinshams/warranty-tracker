@@ -28,19 +28,10 @@ const allowedOrigins = (
     origin.trim().replace(/\/+$/, "")
   );
 
-/*
- * Behind a host's proxy, req.ip is the proxy's
- * address unless Express knows how many proxies
- * to look past.
- */
-app.set(
-  "trust proxy",
-  Number(process.env.TRUST_PROXY) || 0
-);
-
 const limitReceipts = createRateLimiter(
   Number(process.env.RATE_LIMIT_MAX) || 10,
-  15 * 60 * 1000
+  15 * 60 * 1000,
+  process.env.CLIENT_IP_HEADER
 );
 
 const geminiApiKey =
