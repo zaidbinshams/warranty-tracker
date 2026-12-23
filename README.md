@@ -4,7 +4,7 @@ Keep track of what you bought, how long it is covered, and the paperwork you nee
 
 There are no accounts. Everything you save stays in your own browser.
 
-**Live site:** _not deployed yet_
+**Live site:** https://warrantyztracker.pages.dev
 
 ![Dashboard with warranty counts and recent products](docs/screenshots/dashboard.png)
 
