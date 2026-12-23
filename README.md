@@ -119,3 +119,7 @@ The website runs on Cloudflare Pages and the server on Render's free tier.
 Set `ALLOWED_ORIGINS` to the website's address and `VITE_API_URL` to the server's address, both without a slash at the end. `VITE_API_URL` is built into the website, so deploy the website again after changing it.
 
 Cloudflare Pages opens `index.html` for addresses it doesn't know, so pages such as `/claims` keep working after a refresh. Don't add a `404.html`, because that turns this off.
+
+## License
+
+[MIT](LICENSE)
