@@ -14,6 +14,8 @@ import {
   formatFileSize,
 } from "../utils/files";
 
+import Modal from "./Modal";
+
 type Props = {
   productId: number;
   claimId?: number;
@@ -111,144 +113,121 @@ function AddDocumentModal({
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      onClick={onClose}
+    <Modal
+      eyebrow={
+        claimId
+          ? "Claim"
+          : "Documents"
+      }
+      title={
+        claimId
+          ? "Add claim document"
+          : "Add document"
+      }
+      onClose={onClose}
     >
-      <div
-        className="modal"
-        onClick={(event) =>
-          event.stopPropagation()
-        }
-      >
-        <div className="modal-header">
-          <div>
-            <p className="eyebrow">
-              {claimId
-                ? "Claim"
-                : "Documents"}
-            </p>
+      <form onSubmit={handleSubmit}>
+        <div className="form-group">
+          <label htmlFor="document-type">
+            Document type
+          </label>
 
-            <h3>
-              {claimId
-                ? "Add claim document"
-                : "Add document"}
-            </h3>
-          </div>
-
-          <button
-            className="close-button"
-            onClick={onClose}
-            type="button"
-            aria-label="Close"
+          <select
+            id="document-type"
+            value={type}
+            onChange={(event) =>
+              setType(
+                event.target
+                  .value as DocumentType
+              )
+            }
           >
-            ×
-          </button>
+            <option value="receipt">
+              Receipt
+            </option>
+
+            <option value="warranty">
+              Warranty
+            </option>
+
+            <option value="manual">
+              Manual
+            </option>
+
+            <option value="service">
+              Service
+            </option>
+
+            <option value="other">
+              Other
+            </option>
+          </select>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="document-type">
-              Document type
-            </label>
+        <div className="form-group">
+          <label htmlFor="document-file">
+            File
+          </label>
 
-            <select
-              id="document-type"
-              value={type}
-              onChange={(event) =>
-                setType(
-                  event.target
-                    .value as DocumentType
-                )
-              }
-            >
-              <option value="receipt">
-                Receipt
-              </option>
+          <input
+            id="document-file"
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg,.webp"
+            onChange={handleFileChange}
+            required
+          />
+        </div>
 
-              <option value="warranty">
-                Warranty
-              </option>
-
-              <option value="manual">
-                Manual
-              </option>
-
-              <option value="service">
-                Service
-              </option>
-
-              <option value="other">
-                Other
-              </option>
-            </select>
+        {error && (
+          <div className="file-error">
+            {error}
           </div>
+        )}
 
-          <div className="form-group">
-            <label htmlFor="document-file">
-              File
-            </label>
+        {file && !error && (
+          <div className="selected-file">
+            <span>
+              Selected file
+            </span>
 
-            <input
-              id="document-file"
-              type="file"
-              accept=".pdf,.png,.jpg,.jpeg,.webp"
-              onChange={handleFileChange}
-              required
-            />
+            <strong>
+              {file.name}
+            </strong>
+
+            <small>
+              {formatFileSize(
+                file.size
+              )}
+            </small>
           </div>
+        )}
 
-          {error && (
-            <div className="file-error">
-              {error}
-            </div>
-          )}
+        <div className="modal-actions">
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={onClose}
+            disabled={isSaving}
+          >
+            Cancel
+          </button>
 
-          {file && !error && (
-            <div className="selected-file">
-              <span>
-                Selected file
-              </span>
-
-              <strong>
-                {file.name}
-              </strong>
-
-              <small>
-                {formatFileSize(
-                  file.size
-                )}
-              </small>
-            </div>
-          )}
-
-          <div className="modal-actions">
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={onClose}
-              disabled={isSaving}
-            >
-              Cancel
-            </button>
-
-            <button
-              type="submit"
-              className="primary-button"
-              disabled={
-                !file ||
-                Boolean(error) ||
-                isSaving
-              }
-            >
-              {isSaving
-                ? "Saving..."
-                : "Add Document"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          <button
+            type="submit"
+            className="primary-button"
+            disabled={
+              !file ||
+              Boolean(error) ||
+              isSaving
+            }
+          >
+            {isSaving
+              ? "Saving..."
+              : "Add Document"}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 

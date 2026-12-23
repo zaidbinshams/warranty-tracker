@@ -11,7 +11,11 @@ import {
 } from "../utils/files";
 
 import { sendReceipt } from "../utils/api";
+import { formatDate } from "../utils/date";
+import { capitalize } from "../utils/text";
 import { formatPrice } from "../utils/price";
+
+import Modal from "./Modal";
 
 type ExtractedProduct = {
   name: string;
@@ -351,611 +355,579 @@ function ReceiptAnalysisModal({
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      onClick={onClose}
+    <Modal
+      eyebrow={
+        isComplete
+          ? "Review"
+          : "Smart import"
+      }
+      title={
+        isComplete
+          ? "We found this information"
+          : "Import a receipt"
+      }
+      className="receipt-modal"
+      onClose={onClose}
     >
-      <div
-        className="modal receipt-modal"
-        onClick={(event) =>
-          event.stopPropagation()
-        }
-      >
-        {!isComplete ? (
-          <>
-            <div className="modal-header">
-              <div>
-                <p className="eyebrow">
-                  Smart Import
-                </p>
+      {!isComplete ? (
+        <>
+          <p className="modal-description">
+            Upload a receipt to keep it in
+            Warranty Tracker. You can
+            choose whether to analyze it
+            with AI.
+          </p>
 
-                <h3>
-                  Import a receipt
-                </h3>
-              </div>
+          <div className="form-group">
+            <label htmlFor="receipt-file">
+              Receipt
+            </label>
 
-              <button
-                className="close-button"
-                onClick={onClose}
-                type="button"
-                aria-label="Close"
-              >
-                ×
-              </button>
+            <input
+              id="receipt-file"
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg,.webp"
+              onChange={
+                handleFileChange
+              }
+            />
+          </div>
+
+          {error && (
+            <div className="file-error">
+              {error}
             </div>
+          )}
 
-            <p className="modal-description">
-              Upload a receipt to keep it in
-              Warranty Tracker. You can
-              choose whether to analyze it
-              with AI.
+          {isSlow && (
+            <p
+              className="modal-description"
+              role="status"
+            >
+              The receipt reader may be
+              waking up. The first request
+              can take about a minute.
+            </p>
+          )}
+
+          {file && (
+            <div className="selected-file">
+              <span>
+                Selected receipt
+              </span>
+
+              <strong>
+                {file.name}
+              </strong>
+
+              <small>
+                {formatFileSize(
+                  file.size
+                )}
+              </small>
+            </div>
+          )}
+
+          <div className="privacy-notice">
+            <strong>
+              Your choice
+            </strong>
+
+            <p>
+              Save without AI to keep the
+              receipt only on this device.
+              Analyzing with AI sends it
+              through our server to Google
+              Gemini. Google may use it to
+              improve its products.
+            </p>
+          </div>
+
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={
+                saveWithoutAI
+              }
+              disabled={
+                !file ||
+                isSavingLocally ||
+                isAnalyzing
+              }
+            >
+              {isSavingLocally
+                ? "Saving..."
+                : "Save Without AI"}
+            </button>
+
+            <button
+              type="button"
+              className="primary-button"
+              disabled={
+                !file ||
+                isSavingLocally ||
+                isAnalyzing
+              }
+              onClick={
+                analyzeReceipt
+              }
+            >
+              {isAnalyzing
+                ? "Analyzing..."
+                : "Analyze with AI"}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="review-actions">
+            <p className="review-hint">
+              {isEditing
+                ? "Edit anything that looks incorrect before saving."
+                : "Review the extracted information before saving."}
             </p>
 
-            <div className="form-group">
-              <label htmlFor="receipt-file">
-                Receipt
-              </label>
+            <button
+              type="button"
+              className={
+                isEditing
+                  ? "secondary-button"
+                  : "primary-button"
+              }
+              onClick={() =>
+                setIsEditing(
+                  (current) => !current
+                )
+              }
+            >
+              {isEditing
+                ? "Done Editing"
+                : "Edit Information"}
+            </button>
+          </div>
 
-              <input
-                id="receipt-file"
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg,.webp"
-                onChange={
-                  handleFileChange
-                }
-              />
+          <div className="extraction-section">
+            <div className="extraction-heading">
+              <h4>Product</h4>
+
+              <span>
+                Extracted from receipt
+              </span>
             </div>
 
-            {error && (
-              <div className="file-error">
-                {error}
-              </div>
-            )}
-
-            {isSlow && (
-              <p
-                className="modal-description"
-                role="status"
-              >
-                The receipt reader may be
-                waking up. The first request
-                can take about a minute.
-              </p>
-            )}
-
-            {file && (
-              <div className="selected-file">
+            <div className="extraction-grid">
+              <div className="extraction-field">
                 <span>
-                  Selected receipt
+                  Product name
                 </span>
 
-                <strong>
-                  {file.name}
-                </strong>
-
-                <small>
-                  {formatFileSize(
-                    file.size
-                  )}
-                </small>
-              </div>
-            )}
-
-            <div className="privacy-notice">
-              <strong>
-                Your choice
-              </strong>
-
-              <p>
-                Save without AI to keep the
-                receipt entirely on this
-                device. Analyzing with AI
-                sends the receipt to the
-                configured AI service.
-              </p>
-            </div>
-
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={
-                  saveWithoutAI
-                }
-                disabled={
-                  !file ||
-                  isSavingLocally ||
-                  isAnalyzing
-                }
-              >
-                {isSavingLocally
-                  ? "Saving..."
-                  : "Save Without AI"}
-              </button>
-
-              <button
-                type="button"
-                className="primary-button"
-                disabled={
-                  !file ||
-                  isSavingLocally ||
-                  isAnalyzing
-                }
-                onClick={
-                  analyzeReceipt
-                }
-              >
-                {isAnalyzing
-                  ? "Analyzing..."
-                  : "Analyze with AI"}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="modal-header">
-              <div>
-                <p className="eyebrow">
-                  Review
-                </p>
-
-                <h3>
-                  We found this
-                  information
-                </h3>
+                {isEditing ? (
+                  <input
+                    className="extraction-input"
+                    type="text"
+                    value={
+                      product?.name ??
+                      ""
+                    }
+                    onChange={(event) =>
+                      updateProductField(
+                        "name",
+                        event.target
+                          .value
+                      )
+                    }
+                  />
+                ) : (
+                  <strong>
+                    {product?.name}
+                  </strong>
+                )}
               </div>
 
-              <button
-                className="close-button"
-                onClick={onClose}
-                type="button"
-                aria-label="Close"
-              >
-                ×
-              </button>
-            </div>
+              <div className="extraction-field">
+                <span>Brand</span>
 
-            <div className="review-actions">
-              <p className="review-hint">
-                {isEditing
-                  ? "Edit anything that looks incorrect before saving."
-                  : "Review the extracted information before saving."}
-              </p>
+                {isEditing ? (
+                  <input
+                    className="extraction-input"
+                    type="text"
+                    value={
+                      product?.brand ??
+                      ""
+                    }
+                    onChange={(event) =>
+                      updateProductField(
+                        "brand",
+                        event.target
+                          .value
+                      )
+                    }
+                  />
+                ) : (
+                  <strong>
+                    {product?.brand ||
+                      "Not found"}
+                  </strong>
+                )}
+              </div>
 
-              <button
-                type="button"
-                className={
-                  isEditing
-                    ? "secondary-button"
-                    : "primary-button"
-                }
-                onClick={() =>
-                  setIsEditing(
-                    (current) => !current
-                  )
-                }
-              >
-                {isEditing
-                  ? "Done Editing"
-                  : "Edit Information"}
-              </button>
-            </div>
+              <div className="extraction-field">
+                <span>Model</span>
 
-            <div className="extraction-section">
-              <div className="extraction-heading">
-                <h4>Product</h4>
+                {isEditing ? (
+                  <input
+                    className="extraction-input"
+                    type="text"
+                    value={
+                      product?.model ??
+                      ""
+                    }
+                    onChange={(event) =>
+                      updateProductField(
+                        "model",
+                        event.target
+                          .value
+                      )
+                    }
+                  />
+                ) : (
+                  <strong>
+                    {product?.model ||
+                      "Not found"}
+                  </strong>
+                )}
+              </div>
 
+              <div className="extraction-field">
                 <span>
-                  Extracted from receipt
+                  Purchase date
                 </span>
+
+                {isEditing ? (
+                  <input
+                    className="extraction-input"
+                    type="date"
+                    value={
+                      product?.purchaseDate ??
+                      ""
+                    }
+                    onChange={(event) =>
+                      updateProductField(
+                        "purchaseDate",
+                        event.target
+                          .value
+                      )
+                    }
+                  />
+                ) : (
+                  <strong>
+                    {product?.purchaseDate
+                      ? formatDate(
+                          product.purchaseDate
+                        )
+                      : "Not found"}
+                  </strong>
+                )}
               </div>
 
-              <div className="extraction-grid">
-                <div className="extraction-field">
-                  <span>
-                    Product name
-                  </span>
+              <div className="extraction-field">
+                <span>
+                  Purchase price
+                </span>
 
-                  {isEditing ? (
-                    <input
-                      className="extraction-input"
-                      type="text"
-                      value={
-                        product?.name ??
-                        ""
-                      }
-                      onChange={(event) =>
-                        updateProductField(
-                          "name",
-                          event.target
-                            .value
+                {isEditing ? (
+                  <input
+                    className="extraction-input"
+                    type="number"
+                    min="0"
+                    value={
+                      product?.purchasePrice ??
+                      0
+                    }
+                    onChange={(event) =>
+                      updateProductField(
+                        "purchasePrice",
+                        event.target
+                          .value
+                      )
+                    }
+                  />
+                ) : (
+                  <strong>
+                    {product?.purchasePrice
+                      ? formatPrice(
+                          product.purchasePrice,
+                          product.currency
                         )
-                      }
-                    />
-                  ) : (
-                    <strong>
-                      {product?.name}
-                    </strong>
-                  )}
-                </div>
+                      : "Not found"}
+                  </strong>
+                )}
+              </div>
 
-                <div className="extraction-field">
-                  <span>Brand</span>
+              <div className="extraction-field">
+                <span>
+                  Seller
+                </span>
 
-                  {isEditing ? (
-                    <input
-                      className="extraction-input"
-                      type="text"
-                      value={
-                        product?.brand ??
-                        ""
-                      }
-                      onChange={(event) =>
-                        updateProductField(
-                          "brand",
-                          event.target
-                            .value
-                        )
-                      }
-                    />
-                  ) : (
-                    <strong>
-                      {product?.brand ||
-                        "Not found"}
-                    </strong>
-                  )}
-                </div>
+                {isEditing ? (
+                  <input
+                    className="extraction-input"
+                    type="text"
+                    value={
+                      product?.seller ??
+                      ""
+                    }
+                    onChange={(event) =>
+                      updateProductField(
+                        "seller",
+                        event.target
+                          .value
+                      )
+                    }
+                  />
+                ) : (
+                  <strong>
+                    {product?.seller ||
+                      "Not found"}
+                  </strong>
+                )}
+              </div>
+            </div>
+          </div>
 
-                <div className="extraction-field">
-                  <span>Model</span>
+          <div className="extraction-section">
+            <div className="extraction-heading">
+              <h4>Warranty</h4>
 
-                  {isEditing ? (
-                    <input
-                      className="extraction-input"
-                      type="text"
-                      value={
-                        product?.model ??
-                        ""
-                      }
-                      onChange={(event) =>
-                        updateProductField(
-                          "model",
-                          event.target
-                            .value
-                        )
-                      }
-                    />
-                  ) : (
-                    <strong>
-                      {product?.model ||
-                        "Not found"}
-                    </strong>
-                  )}
-                </div>
+              <span>
+                Extracted information
+              </span>
+            </div>
 
-                <div className="extraction-field">
-                  <span>
-                    Purchase date
-                  </span>
+            {warranty?.found ? (
+              <>
+                <div className="extraction-grid">
+                  <div className="extraction-field">
+                    <span>
+                      Provider
+                    </span>
 
-                  {isEditing ? (
-                    <input
-                      className="extraction-input"
-                      type="date"
-                      value={
-                        product?.purchaseDate ??
-                        ""
-                      }
-                      onChange={(event) =>
-                        updateProductField(
-                          "purchaseDate",
-                          event.target
-                            .value
-                        )
-                      }
-                    />
-                  ) : (
-                    <strong>
-                      {product?.purchaseDate ||
-                        "Not found"}
-                    </strong>
-                  )}
-                </div>
-
-                <div className="extraction-field">
-                  <span>
-                    Purchase price
-                  </span>
-
-                  {isEditing ? (
-                    <input
-                      className="extraction-input"
-                      type="number"
-                      min="0"
-                      value={
-                        product?.purchasePrice ??
-                        0
-                      }
-                      onChange={(event) =>
-                        updateProductField(
-                          "purchasePrice",
-                          event.target
-                            .value
-                        )
-                      }
-                    />
-                  ) : (
-                    <strong>
-                      {product?.purchasePrice
-                        ? formatPrice(
-                            product.purchasePrice,
-                            product.currency
+                    {isEditing ? (
+                      <input
+                        className="extraction-input"
+                        type="text"
+                        value={
+                          warranty.provider
+                        }
+                        onChange={(event) =>
+                          updateWarrantyField(
+                            "provider",
+                            event.target
+                              .value
                           )
-                        : "Not found"}
-                    </strong>
-                  )}
-                </div>
-
-                <div className="extraction-field">
-                  <span>
-                    Seller
-                  </span>
-
-                  {isEditing ? (
-                    <input
-                      className="extraction-input"
-                      type="text"
-                      value={
-                        product?.seller ??
-                        ""
-                      }
-                      onChange={(event) =>
-                        updateProductField(
-                          "seller",
-                          event.target
-                            .value
-                        )
-                      }
-                    />
-                  ) : (
-                    <strong>
-                      {product?.seller ||
-                        "Not found"}
-                    </strong>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="extraction-section">
-              <div className="extraction-heading">
-                <h4>Warranty</h4>
-
-                <span>
-                  Extracted information
-                </span>
-              </div>
-
-              {warranty?.found ? (
-                <>
-                  <div className="extraction-grid">
-                    <div className="extraction-field">
-                      <span>
-                        Provider
-                      </span>
-
-                      {isEditing ? (
-                        <input
-                          className="extraction-input"
-                          type="text"
-                          value={
-                            warranty.provider
-                          }
-                          onChange={(event) =>
-                            updateWarrantyField(
-                              "provider",
-                              event.target
-                                .value
-                            )
-                          }
-                        />
-                      ) : (
-                        <strong>
-                          {
-                            warranty.provider
-                          }
-                        </strong>
-                      )}
-                    </div>
-
-                    <div className="extraction-field">
-                      <span>
-                        Type
-                      </span>
-
-                      {isEditing ? (
-                        <select
-                          className="extraction-input"
-                          value={
-                            warranty.type
-                          }
-                          onChange={(event) =>
-                            updateWarrantyField(
-                              "type",
-                              event.target
-                                .value
-                            )
-                          }
-                        >
-                          <option value="manufacturer">
-                            Manufacturer
-                          </option>
-
-                          <option value="seller">
-                            Seller
-                          </option>
-
-                          <option value="extended">
-                            Extended
-                          </option>
-
-                          <option value="other">
-                            Other
-                          </option>
-                        </select>
-                      ) : (
-                        <strong>
-                          {warranty.type}
-                        </strong>
-                      )}
-                    </div>
-
-                    <div className="extraction-field">
-                      <span>
-                        Duration
-                      </span>
-
-                      {isEditing ? (
-                        <input
-                          className="extraction-input"
-                          type="number"
-                          min="0"
-                          value={
-                            warranty.durationMonths
-                          }
-                          onChange={(event) =>
-                            updateWarrantyField(
-                              "durationMonths",
-                              event.target
-                                .value
-                            )
-                          }
-                        />
-                      ) : (
-                        <strong>
-                          {
-                            warranty.durationMonths
-                          }{" "}
-                          months
-                        </strong>
-                      )}
-                    </div>
-
-                    <div className="extraction-field">
-                      <span>
-                        Start date
-                      </span>
-
-                      {isEditing ? (
-                        <input
-                          className="extraction-input"
-                          type="date"
-                          value={
-                            warranty.startDate
-                          }
-                          onChange={(event) =>
-                            updateWarrantyField(
-                              "startDate",
-                              event.target
-                                .value
-                            )
-                          }
-                        />
-                      ) : (
-                        <strong>
-                          {
-                            warranty.startDate
-                          }
-                        </strong>
-                      )}
-                    </div>
+                        }
+                      />
+                    ) : (
+                      <strong>
+                        {
+                          warranty.provider
+                        }
+                      </strong>
+                    )}
                   </div>
 
-                  <p className="review-hint">
-                    {isManualWarranty
-                      ? "Warranty details were added manually."
-                      : "Warranty information was extracted from the receipt."}
-                  </p>
+                  <div className="extraction-field">
+                    <span>
+                      Type
+                    </span>
 
-                  {manualWarrantyError && (
-                    <div className="file-error">
-                      {manualWarrantyError}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="no-warranty">
-                  <strong>
-                    No warranty
-                    information found
-                  </strong>
+                    {isEditing ? (
+                      <select
+                        className="extraction-input"
+                        value={
+                          warranty.type
+                        }
+                        onChange={(event) =>
+                          updateWarrantyField(
+                            "type",
+                            event.target
+                              .value
+                          )
+                        }
+                      >
+                        <option value="manufacturer">
+                          Manufacturer
+                        </option>
 
-                  <p>
-                    The receipt doesn't
-                    contain reliable
-                    warranty information.
-                    You can add it now
-                    without leaving this review.
-                  </p>
+                        <option value="seller">
+                          Seller
+                        </option>
 
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    onClick={addManualWarranty}
-                  >
-                    Add warranty manually
-                  </button>
+                        <option value="extended">
+                          Extended
+                        </option>
+
+                        <option value="other">
+                          Other
+                        </option>
+                      </select>
+                    ) : (
+                      <strong>
+                        {capitalize(
+                          warranty.type
+                        )}
+                      </strong>
+                    )}
+                  </div>
+
+                  <div className="extraction-field">
+                    <span>
+                      Duration
+                    </span>
+
+                    {isEditing ? (
+                      <input
+                        className="extraction-input"
+                        type="number"
+                        min="0"
+                        value={
+                          warranty.durationMonths
+                        }
+                        onChange={(event) =>
+                          updateWarrantyField(
+                            "durationMonths",
+                            event.target
+                              .value
+                          )
+                        }
+                      />
+                    ) : (
+                      <strong>
+                        {
+                          warranty.durationMonths
+                        }{" "}
+                        months
+                      </strong>
+                    )}
+                  </div>
+
+                  <div className="extraction-field">
+                    <span>
+                      Start date
+                    </span>
+
+                    {isEditing ? (
+                      <input
+                        className="extraction-input"
+                        type="date"
+                        value={
+                          warranty.startDate
+                        }
+                        onChange={(event) =>
+                          updateWarrantyField(
+                            "startDate",
+                            event.target
+                              .value
+                          )
+                        }
+                      />
+                    ) : (
+                      <strong>
+                        {warranty.startDate
+                          ? formatDate(
+                              warranty.startDate
+                            )
+                          : "Not found"}
+                      </strong>
+                    )}
+                  </div>
                 </div>
-              )}
-            </div>
 
-            <div className="privacy-notice">
-              <strong>
-                Review before saving
-              </strong>
+                <p className="review-hint">
+                  {isManualWarranty
+                    ? "Warranty details were added manually."
+                    : "Warranty information was extracted from the receipt."}
+                </p>
 
-              <p>
-                AI-generated information
-                can be incorrect. Review
-                and edit the extracted
-                information before adding
-                it to your tracker.
-              </p>
-            </div>
+                {manualWarrantyError && (
+                  <div className="file-error">
+                    {manualWarrantyError}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="no-warranty">
+                <strong>
+                  No warranty
+                  information found
+                </strong>
 
-            {error && (
-              <div className="file-error import-error">
-                {error}
+                <p>
+                  The receipt doesn't
+                  contain reliable
+                  warranty information.
+                  You can add it now
+                  without leaving this review.
+                </p>
+
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={addManualWarranty}
+                >
+                  Add warranty manually
+                </button>
               </div>
             )}
+          </div>
 
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={
-                  handleAnalyzeAgain
-                }
-                disabled={isImporting}
-              >
-                Analyze Again
-              </button>
+          <div className="privacy-notice">
+            <strong>
+              Review before saving
+            </strong>
 
-              <button
-                type="button"
-                className="primary-button"
-                onClick={handleSave}
-                disabled={isImporting}
-              >
-                {isImporting
-                  ? "Saving..."
-                  : "Add to Warranty Tracker"}
-              </button>
+            <p>
+              AI-generated information
+              can be incorrect. Review
+              and edit the extracted
+              information before adding
+              it to your tracker.
+            </p>
+          </div>
+
+          {error && (
+            <div className="file-error import-error">
+              {error}
             </div>
-          </>
-        )}
-      </div>
-    </div>
+          )}
+
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={
+                handleAnalyzeAgain
+              }
+              disabled={isImporting}
+            >
+              Analyze Again
+            </button>
+
+            <button
+              type="button"
+              className="primary-button"
+              onClick={handleSave}
+              disabled={isImporting}
+            >
+              {isImporting
+                ? "Saving..."
+                : "Add to Warranty Tracker"}
+            </button>
+          </div>
+        </>
+      )}
+    </Modal>
   );
 }
 

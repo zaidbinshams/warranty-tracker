@@ -89,7 +89,8 @@ function App() {
 
             <p>
               Your data stays on this
-              device.
+              device. Only receipts you
+              analyze with AI leave it.
             </p>
           </div>
         </div>

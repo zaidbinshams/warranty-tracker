@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import type {
   ChangeEvent,
   FormEvent,
@@ -11,9 +12,10 @@ import {
 
 import { useProducts } from "../db/hooks";
 
+import Modal from "../components/Modal";
 import AddWarrantyModal from "../components/AddWarrantyModal";
 import ReceiptAnalysisModal from "../components/ReceiptAnalysisModal";
-import { addMonths } from "../utils/date";
+import { addMonths, formatDate } from "../utils/date";
 
 function Products() {
   const products = useProducts();
@@ -442,8 +444,8 @@ function Products() {
         className="product-card"
         key={product.id}
       >
-        <a
-          href={`/products/${product.id}`}
+        <Link
+          to={`/products/${product.id}`}
           className="product-information"
         >
           <p className="product-brand">
@@ -460,7 +462,7 @@ function Products() {
             {product.model ||
               "Not provided"}
           </p>
-        </a>
+        </Link>
 
         <div className="product-date">
           <span>
@@ -468,8 +470,11 @@ function Products() {
           </span>
 
           <strong>
-            {product.purchaseDate ||
-              "Not provided"}
+            {product.purchaseDate
+              ? formatDate(
+                  product.purchaseDate
+                )
+              : "Not provided"}
           </strong>
 
           {product.purchasePrice !==
@@ -576,8 +581,7 @@ function Products() {
           <p>
             Add your first product to
             start tracking its warranty,
-            documents, and service
-            history.
+            documents, and claims.
           </p>
 
           <div className="page-actions">
@@ -613,226 +617,199 @@ function Products() {
       {/* Product modal */}
 
       {isProductModalOpen && (
-        <div
-          className="modal-backdrop"
-          onClick={
-            closeProductModal
+        <Modal
+          eyebrow={
+            editingProduct
+              ? "Edit product"
+              : "New product"
           }
+          title={
+            editingProduct
+              ? "Edit product"
+              : "Add a product"
+          }
+          onClose={closeProductModal}
         >
-          <div
-            className="modal"
-            onClick={(event) =>
-              event.stopPropagation()
+          <form
+            onSubmit={
+              editingProduct
+                ? handleEditProduct
+                : handleAddProduct
             }
           >
-            <div className="modal-header">
-              <div>
-                <p className="eyebrow">
-                  {editingProduct
-                    ? "Edit product"
-                    : "New product"}
-                </p>
+            <div className="form-group">
+              <label htmlFor="name">
+                Product name
+              </label>
 
-                <h3>
-                  {editingProduct
-                    ? "Edit product"
-                    : "Add a product"}
-                </h3>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                placeholder="e.g. MacBook Air"
+                value={
+                  formData.name
+                }
+                onChange={
+                  handleInputChange
+                }
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="brand">
+                Brand
+              </label>
+
+              <input
+                id="brand"
+                name="brand"
+                type="text"
+                placeholder="e.g. Apple"
+                value={
+                  formData.brand
+                }
+                onChange={
+                  handleInputChange
+                }
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="model">
+                Model
+              </label>
+
+              <input
+                id="model"
+                name="model"
+                type="text"
+                placeholder="e.g. A3113"
+                value={
+                  formData.model
+                }
+                onChange={
+                  handleInputChange
+                }
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="purchaseDate">
+                Purchase date
+              </label>
+
+              <input
+                id="purchaseDate"
+                name="purchaseDate"
+                type="date"
+                value={
+                  formData.purchaseDate
+                }
+                onChange={
+                  handleInputChange
+                }
+              />
+            </div>
+
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="purchasePrice">
+                  Purchase price
+                </label>
+
+                <input
+                  id="purchasePrice"
+                  name="purchasePrice"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="e.g. 74999"
+                  value={
+                    formData.purchasePrice
+                  }
+                  onChange={
+                    handleInputChange
+                  }
+                />
               </div>
 
+              <div className="form-group">
+                <label htmlFor="currency">
+                  Currency
+                </label>
+
+                <select
+                  id="currency"
+                  name="currency"
+                  value={
+                    formData.currency
+                  }
+                  onChange={
+                    handleCurrencyChange
+                  }
+                >
+                  <option value="INR">
+                    INR
+                  </option>
+
+                  <option value="USD">
+                    USD
+                  </option>
+
+                  <option value="EUR">
+                    EUR
+                  </option>
+
+                  <option value="GBP">
+                    GBP
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="seller">
+                Seller
+              </label>
+
+              <input
+                id="seller"
+                name="seller"
+                type="text"
+                placeholder="e.g. Amazon"
+                value={
+                  formData.seller
+                }
+                onChange={
+                  handleInputChange
+                }
+              />
+            </div>
+
+            <div className="modal-actions">
               <button
                 type="button"
-                className="close-button"
+                className="secondary-button"
                 onClick={
                   closeProductModal
                 }
-                aria-label="Close"
               >
-                ×
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                className="primary-button"
+              >
+                {editingProduct
+                  ? "Save Changes"
+                  : "Add Product"}
               </button>
             </div>
-
-            <form
-              onSubmit={
-                editingProduct
-                  ? handleEditProduct
-                  : handleAddProduct
-              }
-            >
-              <div className="form-group">
-                <label htmlFor="name">
-                  Product name
-                </label>
-
-                <input
-                  id="name"
-                  name="name"
-                  type="text"
-                  placeholder="e.g. MacBook Air"
-                  value={
-                    formData.name
-                  }
-                  onChange={
-                    handleInputChange
-                  }
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="brand">
-                  Brand
-                </label>
-
-                <input
-                  id="brand"
-                  name="brand"
-                  type="text"
-                  placeholder="e.g. Apple"
-                  value={
-                    formData.brand
-                  }
-                  onChange={
-                    handleInputChange
-                  }
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="model">
-                  Model
-                </label>
-
-                <input
-                  id="model"
-                  name="model"
-                  type="text"
-                  placeholder="e.g. A3113"
-                  value={
-                    formData.model
-                  }
-                  onChange={
-                    handleInputChange
-                  }
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="purchaseDate">
-                  Purchase date
-                </label>
-
-                <input
-                  id="purchaseDate"
-                  name="purchaseDate"
-                  type="date"
-                  value={
-                    formData.purchaseDate
-                  }
-                  onChange={
-                    handleInputChange
-                  }
-                />
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label htmlFor="purchasePrice">
-                    Purchase price
-                  </label>
-
-                  <input
-                    id="purchasePrice"
-                    name="purchasePrice"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="e.g. 74999"
-                    value={
-                      formData.purchasePrice
-                    }
-                    onChange={
-                      handleInputChange
-                    }
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="currency">
-                    Currency
-                  </label>
-
-                  <select
-                    id="currency"
-                    name="currency"
-                    value={
-                      formData.currency
-                    }
-                    onChange={
-                      handleCurrencyChange
-                    }
-                  >
-                    <option value="INR">
-                      INR
-                    </option>
-
-                    <option value="USD">
-                      USD
-                    </option>
-
-                    <option value="EUR">
-                      EUR
-                    </option>
-
-                    <option value="GBP">
-                      GBP
-                    </option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="seller">
-                  Seller
-                </label>
-
-                <input
-                  id="seller"
-                  name="seller"
-                  type="text"
-                  placeholder="e.g. Amazon"
-                  value={
-                    formData.seller
-                  }
-                  onChange={
-                    handleInputChange
-                  }
-                />
-              </div>
-
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={
-                    closeProductModal
-                  }
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="submit"
-                  className="primary-button"
-                >
-                  {editingProduct
-                    ? "Save Changes"
-                    : "Add Product"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Modal>
       )}
 
       {/* Warranty modal */}

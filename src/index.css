@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
-
 :root {
   font-family: "Inter", sans-serif;
   color: #17241A;
@@ -26,7 +24,9 @@ body {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
@@ -49,8 +49,12 @@ button {
   display: flex;
   flex-direction: column;
   width: 260px;
-  min-height: 100vh;
+  position: sticky;
+  top: 0;
+  flex-shrink: 0;
+  height: 100vh;
   padding: 28px 20px;
+  overflow-y: auto;
   background: #17241A;
   color: #ECECCD;
 }
@@ -120,8 +124,8 @@ button {
 
 .privacy-card {
   padding: 16px;
+  border: 1px solid #7E824D;
   border-radius: 10px;
-  background: #7E824D;
 }
 
 .privacy-card span {
@@ -133,8 +137,8 @@ button {
 
 .privacy-card p {
   margin: 6px 0 0;
-  color: #87B086;
-  font-size: 11px;
+  color: #ECECCD;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -142,6 +146,7 @@ button {
 
 .main-content {
   flex: 1;
+  min-width: 0;
   padding: 40px 48px;
   overflow: auto;
 }
@@ -160,7 +165,7 @@ button {
 
 .eyebrow {
   margin: 0 0 6px;
-  color: #7E824D;
+  color: #17241A;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -185,29 +190,25 @@ button {
 }
 
 .primary-button,
-.secondary-button {
-  padding: 11px 18px;
+.secondary-button,
+.delete-button {
+  padding: 10px 18px;
+  border: 1px solid #17241A;
   border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
 }
 
 .primary-button {
+  border-color: #87B086;
   background: #87B086;
   color: #17241A;
 }
 
 .secondary-button {
-  background: #7E824D;
-  color: #ECECCD;
-}
-
-.primary-button:focus-visible,
-.secondary-button:focus-visible,
-.nav-item:focus-visible,
-.close-button:focus-visible {
-  outline: 2px solid #87B086;
-  outline-offset: 2px;
+  border-color: #7E824D;
+  background: #ECECCD;
+  color: #17241A;
 }
 
 /* Overview */
@@ -258,9 +259,11 @@ button {
   color: #17241A;
 }
 
-.blue-card {
-  background: #7E824D;
-  color: #ECECCD;
+.olive-card {
+  border: 1px solid #7E824D;
+  border-left-width: 8px;
+  background: #ECECCD;
+  color: #17241A;
 }
 
 .light-card {
@@ -304,7 +307,7 @@ button {
 
 .product-brand {
   margin: 0 0 6px;
-  color: #7E824D;
+  color: #17241A;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -320,7 +323,7 @@ button {
 
 .product-model {
   margin: 6px 0 0;
-  color: #7E824D;
+  color: #17241A;
   font-size: 12px;
 }
 
@@ -332,7 +335,7 @@ button {
 }
 
 .product-date span {
-  color: #7E824D;
+  color: #17241A;
   font-size: 11px;
   font-weight: 600;
 }
@@ -347,11 +350,11 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 320px;
+  min-height: 240px;
   margin-top: 20px;
-  padding: 40px;
+  padding: 32px 24px;
+  border: 1px dashed #7E824D;
   border-radius: 12px;
-  background: #17241A;
   text-align: center;
 }
 
@@ -371,7 +374,6 @@ button {
 
 .empty-state h4 {
   margin: 0;
-  color: #ECECCD;
   font-size: 20px;
   font-weight: 700;
 }
@@ -379,25 +381,34 @@ button {
 .empty-state p {
   max-width: 440px;
   margin: 10px 0 24px;
-  color: #87B086;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
 /* Modal */
 
 .modal-backdrop {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
   padding: 24px;
+  border: 0;
   background: #17241A;
+  color: #17241A;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Only an open dialog may be shown. */
+.modal-backdrop[open] {
+  display: flex;
 }
 
 .modal {
   width: 100%;
+  margin: auto;
   max-width: 520px;
   padding: 28px;
   border-radius: 14px;
@@ -413,11 +424,13 @@ button {
 }
 
 .close-button {
-  width: 34px;
-  height: 34px;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #7E824D;
   border-radius: 50%;
-  background: #7E824D;
-  color: #ECECCD;
+  background: #ECECCD;
+  color: #17241A;
   font-size: 22px;
   line-height: 1;
 }
@@ -440,20 +453,17 @@ button {
   padding: 11px 12px;
   border: 1px solid #7E824D;
   border-radius: 8px;
-  outline: none;
   background: #ECECCD;
   color: #17241A;
   font-size: 13px;
 }
 
 .form-group input:focus {
-  border-color: #87B086;
-  outline: 2px solid #87B086;
-  outline-offset: 1px;
+  border-color: #17241A;
 }
 
 .form-group input::placeholder {
-  color: #7E824D;
+  color: #17241A;
 }
 
 .modal-actions {
@@ -486,8 +496,9 @@ button {
   }
 
   .sidebar {
+    position: static;
     width: 100%;
-    min-height: auto;
+    height: auto;
   }
 
   .navigation {
@@ -545,12 +556,8 @@ button {
 }
 
 .delete-button {
-  padding: 11px 18px;
-  border-radius: 8px;
   background: #17241A;
   color: #ECECCD;
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .form-row {
@@ -565,7 +572,6 @@ button {
   padding: 11px 12px;
   border: 1px solid #7E824D;
   border-radius: 8px;
-  outline: none;
   background: #ECECCD;
   color: #17241A;
   font-size: 13px;
@@ -577,9 +583,7 @@ button {
 
 .form-group textarea:focus,
 .form-group select:focus {
-  border-color: #87B086;
-  outline: 2px solid #87B086;
-  outline-offset: 1px;
+  border-color: #17241A;
 }
 
 @media (max-width: 600px) {
@@ -601,7 +605,7 @@ button {
 .back-link {
   display: inline-block;
   margin-bottom: 28px;
-  color: #7E824D;
+  color: #17241A;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -625,7 +629,7 @@ button {
 
 .detail-model {
   margin: 8px 0 0;
-  color: #7E824D;
+  color: #17241A;
   font-size: 13px;
 }
 
@@ -650,7 +654,7 @@ button {
 
 .detail-label {
   margin: 0 0 8px;
-  color: #7E824D;
+  color: #17241A;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -689,11 +693,12 @@ button {
 }
 
 .warranty-status {
-  padding: 6px 10px;
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border: 1px solid #7E824D;
   border-radius: 6px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .warranty-status.active {
@@ -702,8 +707,8 @@ button {
 }
 
 .warranty-status.expiring {
-  background: #7E824D;
-  color: #ECECCD;
+  background: #ECECCD;
+  color: #17241A;
 }
 
 .warranty-status.expired {
@@ -727,8 +732,8 @@ button {
 }
 
 .warranty-dates span {
-  color: #7E824D;
-  font-size: 10px;
+  color: #17241A;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -824,6 +829,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 20px;
   padding: 20px;
   border: 1px solid #7E824D;
@@ -839,7 +845,7 @@ button {
 
 .document-meta {
   margin: 6px 0 0;
-  color: #7E824D;
+  color: #17241A;
   font-size: 11px;
 }
 
@@ -862,7 +868,7 @@ button {
 }
 
 .selected-file span {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -912,7 +918,6 @@ button {
   padding: 11px 12px;
   border: 1px solid #7E824D;
   border-radius: 8px;
-  outline: none;
   background: #ECECCD;
   color: #17241A;
   font-size: 13px;
@@ -920,26 +925,22 @@ button {
 
 .document-search input:focus,
 .document-filter select:focus {
-  border-color: #87B086;
-  outline: 2px solid #87B086;
-  outline-offset: 1px;
+  border-color: #17241A;
 }
 
 .document-search input::placeholder {
-  color: #7E824D;
+  color: #17241A;
 }
 
 .document-information {
+  flex: 1 1 240px;
   min-width: 0;
 }
 
 .document-information h4 {
-  overflow: hidden;
   margin: 0;
   color: #17241A;
   font-size: 16px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 @media (max-width: 700px) {
@@ -953,20 +954,20 @@ button {
   margin-bottom: 18px;
   padding: 12px 14px;
   border-radius: 8px;
-  background: #7E824D;
+  background: #17241A;
   color: #ECECCD;
   font-size: 12px;
   line-height: 1.5;
 }
 
 .selected-file small {
-  color: #7E824D;
+  color: #17241A;
   font-size: 11px;
 }
 
 .modal-description {
   margin: -8px 0 24px;
-  color: #7E824D;
+  color: #17241A;
   font-size: 13px;
   line-height: 1.6;
 }
@@ -1010,8 +1011,8 @@ button {
 }
 
 .extraction-heading span {
-  color: #7E824D;
-  font-size: 10px;
+  color: #17241A;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -1032,8 +1033,8 @@ button {
 }
 
 .extraction-field span {
-  color: #7E824D;
-  font-size: 10px;
+  color: #17241A;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -1090,12 +1091,6 @@ a.product-information:hover h4 {
   text-decoration-color: #7E824D;
 }
 
-a.product-information:focus-visible {
-  outline: 2px solid #87B086;
-  outline-offset: 4px;
-  border-radius: 4px;
-}
-
 .claim-information {
   flex: 1;
   min-width: 0;
@@ -1125,7 +1120,6 @@ a.product-information:focus-visible {
   padding: 8px 9px;
   border: 1px solid #7E824D;
   border-radius: 6px;
-  outline: none;
   background: #ECECCD;
   color: #17241A;
   font: inherit;
@@ -1133,13 +1127,11 @@ a.product-information:focus-visible {
 }
 
 .extraction-input:focus {
-  border-color: #87B086;
-  outline: 2px solid #87B086;
-  outline-offset: 1px;
+  border-color: #17241A;
 }
 
 .extraction-input::placeholder {
-  color: #7E824D;
+  color: #17241A;
 }
 
 @media (max-width: 600px) {
@@ -1168,7 +1160,7 @@ a.product-information:focus-visible {
 
 .no-warranty p {
   margin: 6px 0 0;
-  color: #7E824D;
+  color: #17241A;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -1194,16 +1186,13 @@ a.product-information:focus-visible {
   padding: 9px 10px;
   border: 1px solid #7E824D;
   border-radius: 8px;
-  outline: none;
   background: #ECECCD;
   color: #17241A;
   font-size: 12px;
 }
 
 .document-assignment select:focus {
-  border-color: #87B086;
-  outline: 2px solid #87B086;
-  outline-offset: 1px;
+  border-color: #17241A;
 }
 
 @media (max-width: 700px) {
@@ -1354,4 +1343,98 @@ a.product-information:focus-visible {
 
 .import-error {
   margin-top: 18px;
+}
+
+/* Shared behaviour */
+
+/* Very long names wrap instead of widening the page. */
+h2,
+h3,
+h4,
+p,
+strong {
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 2px solid #17241A;
+  outline-offset: 2px;
+}
+
+.sidebar :focus-visible {
+  outline-color: #ECECCD;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #17241A;
+  opacity: 1;
+}
+
+.primary-button:hover:not(:disabled) {
+  border-color: #17241A;
+}
+
+.secondary-button:hover:not(:disabled),
+.close-button:hover {
+  background: #87B086;
+}
+
+.delete-button:hover:not(:disabled) {
+  background: #ECECCD;
+  color: #17241A;
+}
+
+.nav-item:hover:not(.active) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.link-button {
+  text-align: center;
+}
+
+.product-date {
+  flex-shrink: 0;
+}
+
+.no-warranty .page-actions {
+  margin-top: 12px;
+}
+
+@media (max-width: 1000px) {
+  .product-card {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .product-date {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 700px) {
+  .document-information {
+    flex-basis: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .page-actions a {
+    width: 100%;
+  }
+
+  .modal-backdrop {
+    padding: 12px;
+  }
+
+  .modal {
+    padding: 20px;
+  }
 }

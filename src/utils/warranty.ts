@@ -3,6 +3,15 @@ export type WarrantyStatus =
   | "expiring"
   | "expired";
 
+export const WARRANTY_STATUS_LABELS: Record<
+  WarrantyStatus,
+  string
+> = {
+  active: "Active",
+  expiring: "Expiring soon",
+  expired: "Expired",
+};
+
 function getTodayString(): string {
   const today = new Date();
 

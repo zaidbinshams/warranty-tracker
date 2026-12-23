@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import type {
   ChangeEvent,
   FormEvent,
@@ -16,10 +17,16 @@ import {
   useWarranties,
 } from "../db/hooks";
 
-import { getWarrantyStatus } from "../utils/warranty";
+import { formatDate } from "../utils/date";
+import { capitalize } from "../utils/text";
+import {
+  getWarrantyStatus,
+  WARRANTY_STATUS_LABELS,
+} from "../utils/warranty";
 
 import { deleteClaims } from "../db/claims";
 
+import Modal from "../components/Modal";
 import ClaimDocuments from "../components/ClaimDocuments";
 
 const STATUS_LABELS: Record<
@@ -32,29 +39,15 @@ const STATUS_LABELS: Record<
   rejected: "Rejected",
 };
 
-function formatDate(
-  dateString?: string
-) {
-  if (!dateString) {
-    return "Not submitted";
+/* A draft has no date yet. Other claims may simply lack one. */
+function getSubmittedText(claim: Claim) {
+  if (claim.submissionDate) {
+    return formatDate(claim.submissionDate);
   }
 
-  const date = new Date(
-    `${dateString}T00:00:00`
-  );
-
-  if (Number.isNaN(date.getTime())) {
-    return dateString;
-  }
-
-  return date.toLocaleDateString(
-    "en-IN",
-    {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }
-  );
+  return claim.status === "draft"
+    ? "Not yet"
+    : "No date added";
 }
 
 function Claims() {
@@ -347,7 +340,7 @@ function Claims() {
           </span>
         </div>
 
-        <div className="stat-card blue-card">
+        <div className="stat-card olive-card">
           <p>Drafts</p>
 
           <strong>
@@ -433,12 +426,13 @@ function Claims() {
                 claim.warrantyId
               );
 
-            const warrantyStatus =
-              warranty
-                ? getWarrantyStatus(
+            const warrantyStatus = warranty
+              ? WARRANTY_STATUS_LABELS[
+                  getWarrantyStatus(
                     warranty.endDate
                   )
-                : "expired";
+                ]
+              : "Not available";
 
             return (
               <article
@@ -468,7 +462,7 @@ function Claims() {
 
                     <p>
                       {warranty
-                        ? `${warranty.provider} · ${warranty.type}`
+                        ? `${warranty.provider} · ${capitalize(warranty.type)}`
                         : "Warranty deleted"}
                     </p>
                   </div>
@@ -478,21 +472,15 @@ function Claims() {
                       <dt>Warranty</dt>
 
                       <dd>
-                        {warranty
-                          ? warrantyStatus
-                          : "Not available"}
+                        {warrantyStatus}
                       </dd>
                     </div>
 
                     <div>
-                      <dt>
-                        Claim submitted
-                      </dt>
+                      <dt>Submitted on</dt>
 
                       <dd>
-                        {formatDate(
-                          claim.submissionDate
-                        )}
+                        {getSubmittedText(claim)}
                       </dd>
                     </div>
                   </dl>
@@ -543,281 +531,255 @@ function Claims() {
       )}
 
       {isModalOpen && (
-        <div
-          className="modal-backdrop"
-          onClick={closeModal}
+        <Modal
+          eyebrow={
+            editingClaim
+              ? "Edit claim"
+              : "New claim"
+          }
+          title={
+            editingClaim
+              ? "Edit warranty claim"
+              : "Start a warranty claim"
+          }
+          onClose={closeModal}
         >
-          <div
-            className="modal"
-            onClick={(event) =>
-              event.stopPropagation()
+          <form
+            onSubmit={
+              handleSaveClaim
             }
           >
-            <div className="modal-header">
-              <div>
-                <p className="eyebrow">
-                  {editingClaim
-                    ? "Edit claim"
-                    : "New claim"}
-                </p>
+            <div className="form-group">
+              <label htmlFor="claim-title">
+                Issue / claim title
+              </label>
 
-                <h3>
-                  {editingClaim
-                    ? "Edit warranty claim"
-                    : "Start a warranty claim"}
-                </h3>
-              </div>
-
-              <button
-                type="button"
-                className="close-button"
-                onClick={closeModal}
-                aria-label="Close"
-              >
-                ×
-              </button>
+              <input
+                id="claim-title"
+                type="text"
+                value={title}
+                onChange={(event) =>
+                  setTitle(
+                    event.target.value
+                  )
+                }
+                placeholder="e.g. Laptop display stopped working"
+                required
+              />
             </div>
 
-            <form
-              onSubmit={
-                handleSaveClaim
-              }
-            >
-              <div className="form-group">
-                <label htmlFor="claim-title">
-                  Issue / claim title
-                </label>
+            <div className="form-group">
+              <label htmlFor="claim-product">
+                Product
+              </label>
 
-                <input
-                  id="claim-title"
-                  type="text"
-                  value={title}
-                  onChange={(event) =>
-                    setTitle(
-                      event.target.value
-                    )
-                  }
-                  placeholder="e.g. Laptop display stopped working"
-                  required
-                />
-              </div>
+              <select
+                id="claim-product"
+                value={productId}
+                onChange={
+                  handleProductChange
+                }
+                required
+              >
+                <option value="">
+                  Select a product
+                </option>
 
-              <div className="form-group">
-                <label htmlFor="claim-product">
-                  Product
-                </label>
-
-                <select
-                  id="claim-product"
-                  value={productId}
-                  onChange={
-                    handleProductChange
-                  }
-                  required
-                >
-                  <option value="">
-                    Select a product
-                  </option>
-
-                  {products?.map(
-                    (product) => (
-                      <option
-                        key={product.id}
-                        value={product.id}
-                      >
-                        {product.name}
-                      </option>
-                    )
-                  )}
-                </select>
-              </div>
-
-              {hasNoWarranty && (
-                <div className="no-warranty">
-                  <strong>
-                    This product has no
-                    warranty
-                  </strong>
-
-                  <p>
-                    Add a warranty to
-                    this product before
-                    starting a claim.
-                  </p>
-
-                  <div
-                    className="page-actions"
-                    style={{
-                      marginTop: "12px",
-                    }}
-                  >
-                    <a
-                      href="/products"
-                      className="secondary-button"
+                {products?.map(
+                  (product) => (
+                    <option
+                      key={product.id}
+                      value={product.id}
                     >
-                      Go to Products
-                    </a>
-                  </div>
+                      {product.name}
+                    </option>
+                  )
+                )}
+              </select>
+            </div>
+
+            {hasNoWarranty && (
+              <div className="no-warranty">
+                <strong>
+                  This product has no
+                  warranty
+                </strong>
+
+                <p>
+                  Add a warranty to
+                  this product before
+                  starting a claim.
+                </p>
+
+                <div
+                  className="page-actions"
+                >
+                  <Link
+                    to="/products"
+                    className="secondary-button link-button"
+                  >
+                    Go to Products
+                  </Link>
                 </div>
-              )}
+              </div>
+            )}
 
+            <div className="form-group">
+              <label htmlFor="claim-warranty">
+                Warranty
+              </label>
+
+              <select
+                id="claim-warranty"
+                value={warrantyId}
+                onChange={(event) =>
+                  setWarrantyId(
+                    event.target.value
+                  )
+                }
+                disabled={
+                  !selectedProductId ||
+                  hasNoWarranty
+                }
+                required
+              >
+                <option value="">
+                  {!selectedProductId
+                    ? "Select a product first"
+                    : availableWarranties.length ===
+                        0
+                      ? "No warranties found"
+                      : "Select a warranty"}
+                </option>
+
+                {availableWarranties.map(
+                  (warranty) => (
+                    <option
+                      key={warranty.id}
+                      value={warranty.id}
+                    >
+                      {
+                        warranty.provider
+                      }{" "}
+                      ·{" "}
+                      {capitalize(
+                        warranty.type
+                      )}
+                    </option>
+                  )
+                )}
+              </select>
+            </div>
+
+            {selectedProduct && (
               <div className="form-group">
-                <label htmlFor="claim-warranty">
-                  Warranty
+                <label>
+                  Product selected
                 </label>
 
-                <select
-                  id="claim-warranty"
-                  value={warrantyId}
-                  onChange={(event) =>
-                    setWarrantyId(
-                      event.target.value
-                    )
-                  }
-                  disabled={
-                    !selectedProductId ||
-                    hasNoWarranty
-                  }
-                  required
-                >
-                  <option value="">
-                    {!selectedProductId
-                      ? "Select a product first"
-                      : availableWarranties.length ===
-                          0
-                        ? "No warranties found"
-                        : "Select a warranty"}
-                  </option>
-
-                  {availableWarranties.map(
-                    (warranty) => (
-                      <option
-                        key={warranty.id}
-                        value={warranty.id}
-                      >
-                        {
-                          warranty.provider
-                        }{" "}
-                        ·{" "}
-                        {
-                          warranty.type
-                        }
-                      </option>
-                    )
-                  )}
-                </select>
+                <span className="product-model">
+                  {selectedProduct.name}
+                </span>
               </div>
+            )}
 
-              {selectedProduct && (
-                <div className="form-group">
-                  <label>
-                    Product selected
-                  </label>
+            <div className="form-group">
+              <label htmlFor="claim-status">
+                Status
+              </label>
 
-                  <span className="product-model">
-                    {selectedProduct.name}
-                  </span>
-                </div>
-              )}
+              <select
+                id="claim-status"
+                value={status}
+                onChange={(event) =>
+                  setStatus(
+                    event.target
+                      .value as ClaimStatus
+                  )
+                }
+              >
+                <option value="draft">
+                  Draft
+                </option>
 
-              <div className="form-group">
-                <label htmlFor="claim-status">
-                  Status
-                </label>
+                <option value="submitted">
+                  Submitted
+                </option>
 
-                <select
-                  id="claim-status"
-                  value={status}
-                  onChange={(event) =>
-                    setStatus(
-                      event.target
-                        .value as ClaimStatus
-                    )
-                  }
-                >
-                  <option value="draft">
-                    Draft
-                  </option>
+                <option value="resolved">
+                  Resolved
+                </option>
 
-                  <option value="submitted">
-                    Submitted
-                  </option>
+                <option value="rejected">
+                  Rejected
+                </option>
+              </select>
+            </div>
 
-                  <option value="resolved">
-                    Resolved
-                  </option>
+            <div className="form-group">
+              <label htmlFor="claim-date">
+                Submission date
+              </label>
 
-                  <option value="rejected">
-                    Rejected
-                  </option>
-                </select>
-              </div>
+              <input
+                id="claim-date"
+                type="date"
+                value={
+                  submissionDate
+                }
+                onChange={(event) =>
+                  setSubmissionDate(
+                    event.target
+                      .value
+                  )
+                }
+              />
+            </div>
 
-              <div className="form-group">
-                <label htmlFor="claim-date">
-                  Submission date
-                </label>
+            <div className="form-group">
+              <label htmlFor="claim-notes">
+                Notes
+              </label>
 
-                <input
-                  id="claim-date"
-                  type="date"
-                  value={
-                    submissionDate
-                  }
-                  onChange={(event) =>
-                    setSubmissionDate(
-                      event.target
-                        .value
-                    )
-                  }
-                />
-              </div>
+              <textarea
+                id="claim-notes"
+                value={notes}
+                onChange={(event) =>
+                  setNotes(
+                    event.target.value
+                  )
+                }
+                placeholder="Describe the issue or claim details"
+                rows={4}
+              />
+            </div>
 
-              <div className="form-group">
-                <label htmlFor="claim-notes">
-                  Notes
-                </label>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={closeModal}
+              >
+                Cancel
+              </button>
 
-                <textarea
-                  id="claim-notes"
-                  value={notes}
-                  onChange={(event) =>
-                    setNotes(
-                      event.target.value
-                    )
-                  }
-                  placeholder="Describe the issue or claim details"
-                  rows={4}
-                />
-              </div>
-
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={closeModal}
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="submit"
-                  className="primary-button"
-                  disabled={
-                    !productId ||
-                    !warrantyId ||
-                    !title.trim() ||
-                    hasNoWarranty
-                  }
-                >
-                  {editingClaim
-                    ? "Save Changes"
-                    : "Create Claim"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={
+                  !productId ||
+                  !warrantyId ||
+                  !title.trim() ||
+                  hasNoWarranty
+                }
+              >
+                {editingClaim
+                  ? "Save Changes"
+                  : "Create Claim"}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
     </section>
   );

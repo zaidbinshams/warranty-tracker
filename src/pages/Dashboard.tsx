@@ -72,7 +72,7 @@ function Dashboard() {
             <span>Tracked products</span>
           </div>
 
-          <div className="stat-card blue-card">
+          <div className="stat-card olive-card">
             <p>Active warranties</p>
 
             <strong>

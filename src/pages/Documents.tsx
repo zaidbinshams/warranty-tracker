@@ -14,7 +14,7 @@ import {
   useProducts,
 } from "../db/hooks";
 
-import { openFile } from "../utils/files";
+import { formatFileSize, openFile } from "../utils/files";
 
 type FilterType =
   | "all"
@@ -322,11 +322,9 @@ function Documents() {
                     </p>
 
                     <p className="document-meta">
-                      {(
-                        document.size /
-                        1024
-                      ).toFixed(1)}{" "}
-                      KB
+                      {formatFileSize(
+                        document.size
+                      )}
                     </p>
                   </div>
 

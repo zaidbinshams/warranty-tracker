@@ -8,7 +8,8 @@ import {
   db,
   type Warranty,
 } from "../db/database";
-import { addMonths } from "../utils/date";
+import Modal from "./Modal";
+import { addMonths, formatDate } from "../utils/date";
 
 const DURATIONS = [
   { months: 1, label: "1 month" },
@@ -158,189 +159,167 @@ function AddWarrantyModal({
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      onClick={onClose}
+    <Modal
+      eyebrow="Warranty"
+      title={
+        isEditing
+          ? "Edit warranty"
+          : "Add warranty"
+      }
+      onClose={onClose}
     >
-      <div
-        className="modal"
-        onClick={(event) =>
-          event.stopPropagation()
-        }
-      >
-        <div className="modal-header">
-          <div>
-            <p className="eyebrow">
-              Warranty
-            </p>
+      <form onSubmit={handleSubmit}>
+        <div className="form-group">
+          <label htmlFor="provider">
+            Warranty provider
+          </label>
 
-            <h3>
-              {isEditing
-                ? "Edit warranty"
-                : "Add warranty"}
-            </h3>
-          </div>
-
-          <button
-            className="close-button"
-            onClick={onClose}
-            aria-label="Close"
-          >
-            ×
-          </button>
+          <input
+            id="provider"
+            name="provider"
+            type="text"
+            placeholder="e.g. Apple"
+            value={formData.provider}
+            onChange={handleChange}
+            required
+          />
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <div className="form-group">
+          <label htmlFor="type">
+            Warranty type
+          </label>
+
+          <select
+            id="type"
+            name="type"
+            value={formData.type}
+            onChange={handleChange}
+          >
+            <option value="manufacturer">
+              Manufacturer
+            </option>
+
+            <option value="seller">
+              Seller
+            </option>
+
+            <option value="extended">
+              Extended
+            </option>
+
+            <option value="other">
+              Other
+            </option>
+          </select>
+        </div>
+
+        <div className="form-row">
           <div className="form-group">
-            <label htmlFor="provider">
-              Warranty provider
+            <label htmlFor="startDate">
+              Start date
             </label>
 
             <input
-              id="provider"
-              name="provider"
-              type="text"
-              placeholder="e.g. Apple"
-              value={formData.provider}
+              id="startDate"
+              name="startDate"
+              type="date"
+              value={formData.startDate}
               onChange={handleChange}
               required
             />
           </div>
 
           <div className="form-group">
-            <label htmlFor="type">
-              Warranty type
+            <label htmlFor="durationMonths">
+              Duration
             </label>
 
             <select
-              id="type"
-              name="type"
-              value={formData.type}
+              id="durationMonths"
+              name="durationMonths"
+              value={formData.durationMonths}
               onChange={handleChange}
+              required
             >
-              <option value="manufacturer">
-                Manufacturer
+              <option value="">
+                Select duration
               </option>
 
-              <option value="seller">
-                Seller
-              </option>
-
-              <option value="extended">
-                Extended
-              </option>
-
-              <option value="other">
-                Other
-              </option>
+              {durationOptions.map(
+                ({ months, label }) => (
+                  <option
+                    key={months}
+                    value={months}
+                  >
+                    {label}
+                  </option>
+                )
+              )}
             </select>
           </div>
+        </div>
 
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="startDate">
-                Start date
-              </label>
+        {endDate && (
+          <div className="calculated-date">
+            <span>Warranty expires</span>
 
-              <input
-                id="startDate"
-                name="startDate"
-                type="date"
-                value={formData.startDate}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="durationMonths">
-                Duration
-              </label>
-
-              <select
-                id="durationMonths"
-                name="durationMonths"
-                value={formData.durationMonths}
-                onChange={handleChange}
-                required
-              >
-                <option value="">
-                  Select duration
-                </option>
-
-                {durationOptions.map(
-                  ({ months, label }) => (
-                    <option
-                      key={months}
-                      value={months}
-                    >
-                      {label}
-                    </option>
-                  )
-                )}
-              </select>
-            </div>
+            <strong>
+              {formatDate(endDate)}
+            </strong>
           </div>
+        )}
 
-          {endDate && (
-            <div className="calculated-date">
-              <span>Warranty expires</span>
+        <div className="form-group">
+          <label htmlFor="coverage">
+            Coverage
+          </label>
 
-              <strong>{endDate}</strong>
-            </div>
-          )}
+          <textarea
+            id="coverage"
+            name="coverage"
+            placeholder="What does this warranty cover?"
+            value={formData.coverage}
+            onChange={handleChange}
+            rows={3}
+          />
+        </div>
 
-          <div className="form-group">
-            <label htmlFor="coverage">
-              Coverage
-            </label>
+        <div className="form-group">
+          <label htmlFor="exclusions">
+            Exclusions
+          </label>
 
-            <textarea
-              id="coverage"
-              name="coverage"
-              placeholder="What does this warranty cover?"
-              value={formData.coverage}
-              onChange={handleChange}
-              rows={3}
-            />
-          </div>
+          <textarea
+            id="exclusions"
+            name="exclusions"
+            placeholder="What is not covered?"
+            value={formData.exclusions}
+            onChange={handleChange}
+            rows={3}
+          />
+        </div>
 
-          <div className="form-group">
-            <label htmlFor="exclusions">
-              Exclusions
-            </label>
+        <div className="modal-actions">
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={onClose}
+          >
+            Cancel
+          </button>
 
-            <textarea
-              id="exclusions"
-              name="exclusions"
-              placeholder="What is not covered?"
-              value={formData.exclusions}
-              onChange={handleChange}
-              rows={3}
-            />
-          </div>
-
-          <div className="modal-actions">
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={onClose}
-            >
-              Cancel
-            </button>
-
-            <button
-              type="submit"
-              className="primary-button"
-            >
-              {isEditing
-                ? "Save Changes"
-                : "Add Warranty"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          <button
+            type="submit"
+            className="primary-button"
+          >
+            {isEditing
+              ? "Save Changes"
+              : "Add Warranty"}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 

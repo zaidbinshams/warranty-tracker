@@ -12,6 +12,8 @@ import {
   openFile,
 } from "../utils/files";
 
+import { capitalize } from "../utils/text";
+
 import AddDocumentModal from "./AddDocumentModal";
 
 type Props = {
@@ -90,7 +92,7 @@ function ClaimDocuments({
                 </strong>
 
                 <span>
-                  {document.type} ·{" "}
+                  {capitalize(document.type)} ·{" "}
                   {formatFileSize(
                     document.size
                   )}

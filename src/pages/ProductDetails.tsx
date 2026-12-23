@@ -17,12 +17,13 @@ import {
   formatDaysRemaining,
   getDaysRemaining,
   getWarrantyStatus,
+  WARRANTY_STATUS_LABELS,
 } from "../utils/warranty";
 
 import { deleteClaims } from "../db/claims";
 
 import { formatDate } from "../utils/date";
-import { openFile } from "../utils/files";
+import { formatFileSize, openFile } from "../utils/files";
 import { formatPrice } from "../utils/price";
 
 import AddWarrantyModal from "../components/AddWarrantyModal";
@@ -368,7 +369,11 @@ function ProductDetails() {
                       <span
                         className={`warranty-status ${status}`}
                       >
-                        {status}
+                        {
+                          WARRANTY_STATUS_LABELS[
+                            status
+                          ]
+                        }
                       </span>
                     </div>
 
@@ -538,11 +543,9 @@ function ProductDetails() {
                     </h4>
 
                     <p className="document-meta">
-                      {(
-                        document.size /
-                        1024
-                      ).toFixed(1)}{" "}
-                      KB
+                      {formatFileSize(
+                        document.size
+                      )}
                     </p>
                   </div>
 
